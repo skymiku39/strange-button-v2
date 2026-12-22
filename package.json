@@ -1,0 +1,9 @@
+{
+  "name": "strange-button-v2",
+  "version": "0.2.0",
+  "private": true,
+  "description": "全世界在等一顆奇怪的按鈕：長按伸手、再點一下按下去，一關一關的情境關卡。",
+  "scripts": {
+    "test": "node --test \"tests/*.test.js\""
+  }
+}
