@@ -1,4 +1,4 @@
-// 不碰 DOM 的純邏輯：伸手狀態機、場景抽籤、倒數文字、合照計分。
+// 不碰 DOM 的純邏輯：伸手狀態機、場景抽籤、倒數文字、節奏、星級與進度。
 // 瀏覽器裡掛在 window.Logic，Node 測試用 require 取得。
 (function (root, factory) {
   const m = factory();
@@ -98,17 +98,20 @@
     return o.prefix + '1' + '～'.repeat(extra);
   }
 
-  /* ---------- 合照：體力決定表情 ---------- */
-  function smileFace(stamina) {
-    if (stamina > 0.75) return '😁';
-    if (stamina > 0.5) return '😊';
-    if (stamina > 0.3) return '😬';
-    if (stamina > 0.12) return '😑';
-    return '😵';
+  /* ---------- 數到 0 的倒數：最後的 1 會多拖 stretch 秒，0 停留 hold 秒，之後就算錯過 ----------
+   * off：離 0 出現的那一刻差幾秒，負的是還沒到
+   */
+  function zeroCountdown(t, o) {
+    const lastAt = (o.from - 1) * o.step, zeroAt = o.from * o.step + o.stretch, off = t - zeroAt;
+    if (off >= 0) return { num: 0, text: '0！', off, zero: off <= o.hold, passed: off > o.hold };
+    const num = t < lastAt ? o.from - Math.floor(t / o.step) : 1;
+    const text = num + (t < lastAt ? '' : '～'.repeat(Math.floor((t - lastAt) / .25)));
+    return { num, text, off, zero: false, passed: false };
   }
-  function photoScore(faces) {
-    const good = faces.filter(f => f === '😁' || f === '😊').length;
-    return { good, total: faces.length, ratio: faces.length ? good / faces.length : 0 };
+
+  /* ---------- 節奏：離最近的一拍差幾秒，負的是太快、正的是太慢 ---------- */
+  function beatOffset(t, beat) {
+    return t - Math.round(t / beat) * beat;
   }
 
   /* ---------- 瞄準：手的位置離按鈕中心夠近才算對準 ---------- */
@@ -137,12 +140,13 @@
   function isUnlocked(prog, order, id) {
     const i = order.indexOf(id);
     if (i < 0) return false;
-    return i === 0 || (prog.stars[order[i - 1]] || 0) > 0;
+    return i === 0 || (prog.stars[id] || 0) > 0 ||   // 已經過的關，之後插入新關卡也不會鎖回去
+      (prog.stars[order[i - 1]] || 0) > 0;
   }
   function totalStars(prog, order) {
     return order.reduce((n, id) => n + (prog.stars[id] || 0), 0);
   }
 
-  return { createReach, step, release, press, nudge, shuffle, createDeck, draw, stretchCountdown, smileFace, photoScore,
+  return { createReach, step, release, press, nudge, shuffle, createDeck, draw, stretchCountdown, zeroCountdown, beatOffset,
            aligned, calcStars, loadProgress, saveStars, isUnlocked, totalStars };
 });

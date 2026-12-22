@@ -100,12 +100,22 @@ test('倒數：3、2、1 之後的「～」越拉越長', () => {
   assert.equal(L.stretchCountdown(0, { from: 10, prefix: 'T-' }), 'T-10');
 });
 
-test('合照計分只算有笑的人', () => {
-  assert.equal(L.smileFace(1), '😁');
-  assert.equal(L.smileFace(0), '😵');
-  const r = L.photoScore(['😁', '😊', '😬', '😵']);
-  assert.equal(r.good, 2);
-  assert.equal(r.ratio, 0.5);
+test('數到 0 的倒數：1 會拖長，只有 0 停留的時間算準', () => {
+  const o = { from: 3, step: 1, stretch: .5, hold: .6 };
+  assert.equal(L.zeroCountdown(0, o).text, '3');
+  assert.equal(L.zeroCountdown(1.2, o).text, '2');
+  assert.equal(L.zeroCountdown(2.1, o).text, '1');
+  assert.equal(L.zeroCountdown(3.3, o).text, '1～～～～～');
+  const early = L.zeroCountdown(3.4, o), hit = L.zeroCountdown(3.6, o), late = L.zeroCountdown(4.2, o);
+  assert.ok(!early.zero && !early.passed && early.off < 0);
+  assert.ok(hit.zero && !hit.passed && hit.num === 0);
+  assert.ok(!late.zero && late.passed && Math.abs(late.off - .7) < 1e-9);
+});
+
+test('節奏：太快是負的，太慢是正的', () => {
+  assert.ok(Math.abs(L.beatOffset(2.1, 0.7)) < 1e-9);
+  assert.ok(Math.abs(L.beatOffset(2.0, 0.7) + 0.1) < 1e-9);
+  assert.ok(Math.abs(L.beatOffset(2.3, 0.7) - 0.2) < 1e-9);
 });
 
 test('沒對準時手只能伸到上限，不會進入 ready', () => {
@@ -141,4 +151,10 @@ test('進度：只保留最高星數，前一關有星星才解鎖下一關', ()
   assert.equal(L.isUnlocked(prog, order, 'b'), true);
   assert.equal(L.isUnlocked(prog, order, 'c'), false);
   assert.equal(L.totalStars(L.loadProgress(JSON.stringify(prog)), order), 2);
+});
+
+test('過關的關卡不會因為前面插入新關卡而鎖回去', () => {
+  const prog = L.loadProgress('{"stars":{"a":1,"b":2}}');
+  assert.equal(L.isUnlocked(prog, ['a', 'new', 'b', 'c'], 'b'), true);
+  assert.equal(L.isUnlocked(prog, ['a', 'new', 'new2', 'c'], 'new2'), false);
 });

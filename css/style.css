@@ -12,7 +12,7 @@ html,body{height:100%;overflow:hidden;background:#121018;color:#f4efe6;
 #hint{background:rgba(0,0,0,.45);padding:8px 14px;border-radius:999px;transition:opacity .3s}
 #right{display:flex;gap:8px;align-items:center}
 #count{background:rgba(0,0,0,.45);padding:8px 12px;border-radius:999px}
-#mute{pointer-events:auto;border:0;background:rgba(0,0,0,.35);color:inherit;font-size:18px;
+#mute,#pauseBtn{pointer-events:auto;border:0;background:rgba(0,0,0,.35);color:inherit;font-size:18px;
   width:38px;height:38px;border-radius:50%;cursor:pointer}
 
 /* 大字（倒數之類） */
@@ -44,7 +44,7 @@ html,body{height:100%;overflow:hidden;background:#121018;color:#f4efe6;
   filter:drop-shadow(0 6px 6px rgba(0,0,0,.4))}
 
 /* 群眾 */
-#crowd{position:absolute;left:0;right:0;bottom:0;height:190px;z-index:4;pointer-events:none;transition:transform .25s}
+#crowd{position:absolute;left:0;right:0;bottom:40px;height:190px;z-index:4;pointer-events:none;transition:transform .25s}
 .p{position:absolute;transform:translateX(-50%) scale(var(--s));transform-origin:bottom center}
 .in{display:flex;flex-direction:column;align-items:center;animation:bob var(--d) ease-in-out infinite;animation-delay:var(--dl)}
 .face{font-size:36px;line-height:1;position:relative;z-index:1}
@@ -91,12 +91,17 @@ html,body{height:100%;overflow:hidden;background:#121018;color:#f4efe6;
 #flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:30}
 #flash.go{animation:flash .6s ease-out}
 @keyframes flash{0%{opacity:.85}100%{opacity:0}}
-#curtain{position:absolute;inset:0;background:#0b0910;opacity:0;pointer-events:none;z-index:40;transition:opacity .4s}
-#curtain.on{opacity:1}
+/* 轉場：眼皮闔上再張開 */
+#curtain{position:absolute;inset:0;pointer-events:none;z-index:60;overflow:hidden}
+#curtain i{position:absolute;left:-10%;right:-10%;height:72%;background:#0b0910;transition:transform .38s cubic-bezier(.5,0,.3,1)}
+#curtain i:first-child{top:0;border-radius:0 0 50% 50%/0 0 25% 25%;transform:translateY(-105%);box-shadow:0 0 0 1vmin #2a2436}
+#curtain i:last-child{bottom:0;border-radius:50% 50% 0 0/25% 25% 0 0;transform:translateY(105%)}
+#curtain.on i{transform:none}
 
 /* 耐心值 */
 #pat{position:absolute;left:16px;top:60px;z-index:20;pointer-events:none;font-size:12px;width:min(240px,55vw);transition:opacity .3s}
 #pat.hide{opacity:0}
+#pat{color:#fff;font-weight:700;text-shadow:0 0 3px rgba(0,0,0,.8),0 1px 2px rgba(0,0,0,.8)}
 #pat .bar{height:8px;border-radius:99px;background:rgba(255,255,255,.18);margin-top:4px;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
 #pat .fill{height:100%;width:100%;border-radius:99px;background:#6c6;transition:width .2s}
 #pat.low .fill{animation:blink .5s infinite alternate}
@@ -127,8 +132,8 @@ html,body{height:100%;overflow:hidden;background:#121018;color:#f4efe6;
 #select.show{opacity:1;pointer-events:auto}
 #select h2{font-size:clamp(24px,6vmin,40px)}
 #selectTotal{color:#f5b301;font-weight:700}
-#selectGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:min(92vw,640px);margin-top:8px}
-@media (max-aspect-ratio:3/4){#selectGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#selectGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;width:min(92vw,820px);margin-top:8px}
+@media (max-aspect-ratio:3/4){#selectGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}}
 .lv{border:0;border-radius:16px;padding:14px 10px;font:inherit;color:#1b1824;background:#f4efe6;cursor:pointer;
   display:flex;flex-direction:column;align-items:center;gap:4px;box-shadow:0 5px 0 #b9b0c7;transition:transform .1s}
 .lv:active{transform:translateY(3px);box-shadow:0 2px 0 #b9b0c7}
@@ -136,8 +141,56 @@ html,body{height:100%;overflow:hidden;background:#121018;color:#f4efe6;
 .lv b{font-size:clamp(15px,3.6vmin,20px)}
 .lvstars i{font-style:normal;color:#d8d2e0;font-size:18px}
 .lvstars i.on{color:#f5b301}
+.lv.locked .lvstars i{color:#554d64}
 .lv.locked{background:#3a3446;color:#8a8298;box-shadow:0 5px 0 #24202c;cursor:default}
-.lv em{font-style:normal;font-size:11px}
+/* 選關與結尾的小按鈕：和關卡裡同一隻眼睛 */
+.lvbtn{position:relative;width:46px;height:40px;border-radius:48% 52% 44% 56%/55% 48% 52% 45%;background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.65),transparent 45%),var(--c);box-shadow:inset 0 -5px 0 rgba(0,0,0,.2),0 3px 0 rgba(0,0,0,.28)}
+.lvbtn i{position:absolute;left:50%;top:46%;width:18px;height:18px;margin:-9px;border-radius:50%;background:radial-gradient(circle at 50% 55%,#18141f 32%,#fff 36%)}
+.lv.locked .lvbtn{background:#4c4559}
+.lv.locked .lvbtn i,.lvbtn.asleep i{height:3px;margin-top:-1px;border-radius:9px;background:#18141f}
+.lv:not(.locked):hover .lvbtn{animation:wob .4s ease-in-out}
+@keyframes wob{30%{transform:rotate(-8deg) scale(1.08)}70%{transform:rotate(8deg) scale(1.08)}}
+button:focus-visible{outline:3px solid #ffd36b;outline-offset:2px}
+
+/* 全球直播 */
+#live{position:absolute;inset:0;z-index:13;pointer-events:none;transition:opacity .3s}
+#live.hide{opacity:0}
+.lv-badge{position:absolute;right:16px;top:62px;display:flex;align-items:center;gap:6px;background:#c4161c;color:#fff;font-size:13px;font-weight:700;
+  padding:4px 10px;border-radius:6px;font-variant-numeric:tabular-nums}
+.lv-badge i{width:8px;height:8px;border-radius:50%;background:#fff;animation:blink 1s infinite}
+.lv-badge b{padding-left:8px;border-left:1px solid rgba(255,255,255,.45)}
+.lv-replay{position:absolute;right:16px;top:98px;width:min(280px,42vw);aspect-ratio:16/10;border-radius:8px;overflow:hidden;
+  border:3px solid #fff;box-shadow:0 8px 24px rgba(0,0,0,.45);opacity:0;transform:translateX(30px);transition:opacity .2s,transform .2s;background:#121018}
+.lv-replay.show{opacity:1;transform:none}
+.lv-view{position:absolute;inset:0;overflow:hidden}
+.lv-cam{position:absolute;left:0;top:0;transform-origin:0 0}
+.lv-tag{position:absolute;left:0;top:0;right:0;background:rgba(10,8,16,.78);color:#ffd36b;font-size:12px;font-weight:700;padding:3px 8px;z-index:20;white-space:nowrap}
+.lv-mark{position:absolute;right:8px;bottom:8px;background:#ffd36b;color:#1b1824;font-weight:900;font-size:17px;padding:2px 10px;border-radius:6px;z-index:20;opacity:0}
+.lv-mark.show{opacity:1}
+.lv-react{position:absolute;left:16px;top:104px;display:flex;align-items:center;gap:8px;background:rgba(10,8,16,.78);color:#f4efe6;border-radius:8px;
+  padding:6px 12px 6px 8px;max-width:42vw;opacity:0;transform:translateX(-20px);transition:opacity .2s,transform .2s}
+.lv-react.show{opacity:1;transform:none}
+.lv-react span{font-size:32px;line-height:1}
+.lv-react small{color:#ffd36b;font-size:11px}
+.lv-react p{font-size:15px;font-weight:700}
+.lv-news{position:absolute;left:0;right:0;bottom:0;height:44px;display:flex;align-items:stretch;background:#f4efe6;color:#1b1824;overflow:hidden}
+.lv-news b{flex:none;background:#c4161c;color:#fff;padding:0 16px;display:flex;align-items:center;letter-spacing:.1em}
+.lv-news p{padding:0 14px;display:flex;align-items:center;font-size:clamp(13px,3.6vmin,19px);line-height:1.2;font-weight:700}
+.lv-news p.fresh{animation:newsin .25s ease-out}
+@keyframes newsin{0%{transform:translateY(100%)}100%{transform:none}}
+.recap{text-align:left;background:#e9e2d4;border-radius:10px;padding:10px 14px;margin-bottom:12px}
+.recap small{color:#c4161c;font-weight:700;font-size:12px}
+.recap strong{display:block;font-size:clamp(17px,4.4vmin,22px);line-height:1.35}
+.recap ul{list-style:none;margin-top:6px;font-size:14px;color:#4a4458}
+.recap time{display:inline-block;min-width:4.6em;color:#8a8298;font-variant-numeric:tabular-nums}
+.recap .press{color:#c4161c;font-weight:700}
+#result{max-height:calc(100% - 20px);overflow-y:auto;touch-action:pan-y}
+#resultBody .big-emoji{font-size:min(16vmin,72px)}
+
+@media (max-aspect-ratio:3/4){
+  #pat{width:38vw}
+  #big{top:30%}
+}
 
 /* 開頭畫面 */
 #title{position:absolute;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
@@ -145,5 +198,44 @@ html,body{height:100%;overflow:hidden;background:#121018;color:#f4efe6;
 #title.gone{opacity:0;pointer-events:none}
 #title h1{font-size:clamp(28px,8vmin,64px);line-height:1.3}
 #title p{color:#cfc6e0;font-size:clamp(14px,3.4vmin,20px);line-height:1.7}
-#title .go{margin-top:10px;color:#ffd36b;font-weight:700;letter-spacing:.2em;animation:blink 1.2s ease-in-out infinite}
+#title .go{margin-top:4px;position:relative;z-index:1;color:#ffd36b;font-weight:700;letter-spacing:.2em;animation:blink 1.2s ease-in-out infinite}
 @keyframes blink{50%{opacity:.35}}
+.ti-badge{background:#c4161c;color:#fff;font-weight:700;font-size:14px;letter-spacing:.2em;padding:4px 12px;border-radius:6px}
+.ti-btn{position:relative;width:min(24vmin,170px);height:min(20vmin,142px);margin:6px 0 10px;border-radius:46% 54% 42% 58%/55% 45% 55% 45%;
+  background:radial-gradient(circle at 35% 30%,#f0b3ff,#a93be0 55%,#561a78);box-shadow:0 10px 0 #3a1052,0 0 60px rgba(200,110,255,.45);animation:tibtn 3.4s ease-in-out infinite}
+.ti-btn .eye{top:46%;animation:tiblink 4.6s infinite}
+@keyframes tibtn{50%{transform:translateY(-6px) scale(1.03,.98)}}
+@keyframes tiblink{0%,94%,100%{transform:none}97%{transform:scaleY(.08)}}
+.ti-crowd{position:absolute;left:-2%;right:-2%;bottom:-8px;display:flex;justify-content:space-between;overflow:hidden;font-size:38px;line-height:1.25;opacity:.8;pointer-events:none}
+.ti-crowd span{animation:bob 2s ease-in-out infinite;animation-delay:var(--d)}
+
+/* 暫停與結尾 */
+#pauseBtn.hide{display:none}
+#pause,#ending{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px;opacity:0;pointer-events:none;transition:opacity .25s;cursor:default}
+#pause{z-index:35;background:rgba(10,8,16,.86)}
+#ending{z-index:46;background:radial-gradient(ellipse at 50% 30%,#2c2f5c,#0c0b18 75%)}
+#pause.show,#ending.show{opacity:1;pointer-events:auto}
+#pause h2,#ending h2{font-size:clamp(28px,8vmin,56px)}
+#pause p,#ending p{color:#cfc6e0;font-size:clamp(15px,3.4vmin,20px);line-height:1.6}
+#ending small{color:#ffd36b;letter-spacing:.3em}
+.menu{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:6px}
+.menu button{border:0;border-radius:999px;padding:12px 22px;font:inherit;font-size:16px;font-weight:700;cursor:pointer;background:#e4dfea;color:#3a3446}
+.menu button.primary{background:#b0392f;color:#fff}
+.ed-row{display:flex;flex-wrap:wrap;justify-content:center;gap:16px;max-width:min(86vw,400px);margin:10px 0}
+.ed-row .lvbtn{animation:breathe 3s ease-in-out infinite;animation-delay:calc(var(--d) * -1)}
+@keyframes breathe{50%{transform:scale(1.06,.95)}}
+#stage.paused *{animation-play-state:paused!important}
+
+/* 緊張感與按下的衝擊 */
+#tension{position:absolute;inset:0;z-index:5;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 48%,transparent 32%,rgba(5,3,12,.85) 100%)}
+.wave{position:absolute;z-index:9;width:20vmin;height:20vmin;margin:-10vmin;border-radius:50%;border:2vmin solid #fff;pointer-events:none;animation:wave .75s ease-out forwards}
+@keyframes wave{0%{transform:scale(.4);opacity:.9}100%{transform:scale(7);opacity:0;border-width:.2vmin}}
+#stage.hit{animation:hit .4s ease-out}
+@keyframes hit{0%{transform:none}15%{transform:translateY(10px)}35%{transform:translate(-5px,-6px)}60%{transform:translate(4px,3px)}100%{transform:none}}
+#card.show>*{animation:rise .5s cubic-bezier(.2,.9,.3,1) both}
+#card.show>*:nth-child(2){animation-delay:.08s}
+#card.show>*:nth-child(3){animation-delay:.16s}
+#card.show>*:nth-child(n+4){animation-delay:.24s}
+#card.show>.go{animation:rise .5s .4s both,blink 1.2s .9s ease-in-out infinite}
+@keyframes rise{0%{opacity:0;transform:translateY(24px)}100%{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#stage.hit,.ti-btn,#card.show>*{animation:none}}

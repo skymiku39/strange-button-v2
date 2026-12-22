@@ -13,11 +13,12 @@
   <div id="btnWrap">
     <div id="btn"><div class="eye"><div class="pupil"></div></div><div class="label"></div></div>
   </div>
+  <div id="tension"></div>
   <div id="arm"><div class="sleeve"></div><div class="tip">👇</div></div>
   <div id="crowd"></div>
   <div id="hud">
     <div id="hint"></div>
-    <div id="right"><div id="count"></div><button id="mute" title="聲音">🔊</button></div>
+    <div id="right"><div id="count"></div><button id="pauseBtn" title="暫停（Esc）">⏸</button><button id="mute" title="聲音">🔊</button></div>
   </div>
   <div id="pat" class="hide">全世界的耐心<div class="bar"><div class="fill"></div></div></div>
   <div id="card"></div>
@@ -28,24 +29,42 @@
     <div id="selectGrid"></div>
   </div>
   <div id="flash"></div>
-  <div id="curtain"></div>
+  <div id="pause">
+    <h2>直播暫停</h2>
+    <p>全世界先去上廁所。</p>
+    <div class="menu"><button data-p="resume" class="primary">繼續</button><button data-p="retry">這關重來</button><button data-p="select">選關</button></div>
+    <div class="menu"><button data-p="music"></button><button data-p="sound"></button></div>
+  </div>
+  <div id="ending"></div>
+  <div id="curtain"><i></i><i></i></div>
   <div id="title">
+    <div class="ti-badge">全球直播</div>
     <h1>全世界都在等<br>一顆奇怪的按鈕</h1>
-    <p>長按畫面，把手伸過去。<br>伸到了，放開，再點一下。<br>每一關的按鈕都不一樣。</p>
+    <div class="ti-btn"><div class="eye"><div class="pupil"></div></div></div>
+    <p>長按畫面，把手伸過去。<br>伸到了，放開，再點一下。<br>你的每一個動作，都在全球直播。</p>
     <div class="go">點一下開始</div>
+    <div class="ti-crowd"></div>
   </div>
 </div>
 
 <script src="js/logic.js"></script>
 <script src="js/audio.js"></script>
+<script src="js/commentary.js"></script>
+<script src="js/broadcast.js"></script>
 <script src="js/engine.js"></script>
 <!-- 關卡：載入順序就是關卡順序。新增關卡就是在 js/scenes/ 加一個檔案，再在這裡多一行 -->
-<script src="js/scenes/photo.js"></script>
+<script src="js/scenes/first.js"></script>
 <script src="js/scenes/newyear.js"></script>
+<script src="js/scenes/photo.js"></script>
+<script src="js/scenes/concert.js"></script>
 <script src="js/scenes/microwave.js"></script>
+<script src="js/scenes/bus.js"></script>
 <script src="js/scenes/pigeon.js"></script>
+<script src="js/scenes/vending.js"></script>
 <script src="js/scenes/elevator.js"></script>
+<script src="js/scenes/crosswalk.js"></script>
 <script src="js/scenes/rocket.js"></script>
+<script src="js/scenes/finale.js"></script>
 <script>PIN.start();</script>
 </body>
 </html>

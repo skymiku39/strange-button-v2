@@ -1,11 +1,15 @@
 // 電梯關門：手快碰到時，「關」按鈕會跳到旁邊。遠處一直有人邊跑邊喊等一下。
 PIN.register({
   id: 'elevator',
+  color: '#9aa4ae',
+  music: { bpm: 92, root: 196, bass: [0, null, null, 7, null, null, 4, null, 2, null, null, 9, null, null, 5, null], lead: [16, null, 14, null, 12, null, 11, null, 9, null, 12, null, 11, null, 7, null], hat: true },
   title: '電梯關門',
   subtitle: '電梯裡的人都在等你按「關」。',
+  live: { who: '手', place: '七樓電梯' },
   bg: 'linear-gradient(90deg,#7d838b,#c3c8ce 18%,#a9aeb4 50%,#c3c8ce 82%,#7d838b)',
   props: `<div class="el-door l"></div><div class="el-door r"></div><div class="el-runner">🏃</div>
-    <div class="el-panel"><div class="el-floor">7F</div><div class="el-grid"><i>◀▶</i><i>🔔</i><i>3</i><i>5</i><i>B1</i><i>12</i></div></div>`,
+    <div class="el-floor">▲ 7F</div><div class="el-note">請勿逗弄<br>按鈕</div><div class="el-rail"></div>
+    <div class="el-panel"><div class="el-grid"><i>◀▶</i><i>🔔</i><i>3</i><i>5</i><i>B1</i><i>12</i></div></div>`,
   button: { label: '▶◀' },
   aim: true,
   bonus: { label: '20 秒內關門', check: c => c.t < 20 },
@@ -34,6 +38,7 @@ PIN.register({
       d.tx = nx; d.ty = c.rnd(-4, 6) * v;
       c.btnSay(c.pick(['嘿！', '不要～', '這邊啦', '抓不到～']));
       c.sfx.boing();
+      c.report('dodge');
     }
     c.off.x += (d.tx - c.off.x) * Math.min(1, dt * 14);
     c.off.y += (d.ty - c.off.y) * Math.min(1, dt * 14);
@@ -47,6 +52,7 @@ PIN.register({
     }
   },
   onPress(c) {
+    c.sfx.door();
     const text = c.pick([
       '門關上了。剛剛跑過來的阿伯，用臉擋住了門。',
       '門關上了。電梯開始往……旁邊移動。',
@@ -63,9 +69,11 @@ PIN.register({
 [data-scene=elevator] .pupil{width:2.2vmin;height:2.2vmin;margin:-1.1vmin}
 .el-door{position:absolute;top:0;bottom:0;width:22%;background:linear-gradient(90deg,#9aa0a7,#d6dadf 50%,#9aa0a7);box-shadow:0 0 2vmin rgba(0,0,0,.3)}
 .el-door.l{left:0}.el-door.r{right:0}
-.el-panel{position:absolute;left:50%;top:22%;width:30vmin;height:56vmin;transform:translateX(-50%);
+.el-panel{position:absolute;left:50%;top:calc(40% - 11vmin);width:30vmin;height:50vmin;transform:translateX(-50%);
   background:linear-gradient(#5d636a,#40454b);border-radius:2vmin;box-shadow:inset 0 0 0 .6vmin #2c3035}
-.el-floor{position:absolute;left:50%;top:2vmin;transform:translateX(-50%);font:900 5vmin/1 monospace;color:#ff6b3d;background:#120a08;padding:.6vmin 2vmin;border-radius:1vmin}
+.el-rail{position:absolute;left:22%;right:22%;top:62%;height:2vmin;border-radius:1vmin;background:linear-gradient(#f0f2f4,#7d838b);box-shadow:0 .8vmin 1vmin rgba(0,0,0,.25)}
+.el-note{position:absolute;left:calc(50% + 19vmin);top:32%;padding:1.6vmin 1.8vmin;background:#fff8dc;color:#5a4a1c;font-size:2.4vmin;font-weight:900;line-height:1.5;text-align:center;transform:rotate(3deg);box-shadow:0 .4vmin .8vmin rgba(0,0,0,.3)}
+.el-floor{position:absolute;left:calc(50% - 27vmin);top:23%;transform:translateX(-50%);white-space:nowrap;font:900 5vmin/1 monospace;color:#ff6b3d;background:#120a08;padding:.6vmin 2vmin;border-radius:1vmin}
 .el-grid{position:absolute;left:0;right:0;bottom:3vmin;display:grid;grid-template-columns:1fr 1fr;gap:2vmin;padding:0 4vmin}
 .el-grid i{font-style:normal;display:flex;align-items:center;justify-content:center;height:7vmin;border-radius:50%;
   background:radial-gradient(circle at 40% 35%,#e9ecef,#a8afb6);color:#333;font-weight:900;font-size:2.6vmin}
