@@ -33,6 +33,15 @@ test('樣式不用 :has()，它會讓舞台每一格都整個重算，手機會�
   for (const c of css) assert.doesNotMatch(c, /:has\(/);
 });
 
+test('引導牌：步驟剛好三個，文字短到手機放得下', () => {
+  const icons = ['hold', 'up', 'tap', 'drag', 'look'];
+  for (const s of scenes.filter(x => x.steps)) {
+    assert.equal(s.steps.length, 3, s.id);
+    for (const [icon, text] of s.steps) assert.ok(icons.includes(icon) && text.length <= 7, `${s.id}：${text}`);
+    assert.equal(s.steps[2][0], 'tap', s.id + ' 最後一步都是點下去');
+  }
+});
+
 test('畫面裡沒有表情符號，圖都用 Art 畫', () => {
   const list = ['index.html', ...['js', 'js/scenes'].flatMap(d => fs.readdirSync(path.join(root, d)).filter(f => f.endsWith('.js')).map(f => d + '/' + f))];
   for (const f of list) assert.equal((fs.readFileSync(path.join(root, f), 'utf8').match(/[\u{1F000}-\u{1FAFF}]|\uFE0F/gu) || []).length, 0, f);

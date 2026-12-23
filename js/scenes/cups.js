@@ -8,6 +8,11 @@
     music: { bpm: 116, root: 196, bass: [0, null, null, 0, null, null, 5, null, 0, null, null, 0, null, null, 7, null], lead: [null, null, 12, null, 15, null, null, null, 12, null, null, 10, null, 7, null, null], hat: true },
     title: '三個杯子',
     subtitle: '夜市老闆說：猜中就讓你按。按鈕自己也有參加。',
+    steps: [['look', '看它躲哪杯'], ['drag', '按住移過去'], ['tap', '放開再點']],
+    cue: c => c.state === 'ready' || c.data.mode === 'found' ? '' : c.data.mode !== 'pick' ? 'look' : c.holding ? 'drag' : '',
+    cueDy: -10,   // 指令牌不要擋住杯子
+    step: c => c.data.mode === 'pick' || c.data.mode === 'found' ? 1 : 0,
+    during: c => !c.holding ? '' : c.data.mode === 'pick' ? '左右拖動，移到你猜的杯子' : c.data.mode === 'found' ? '找到了！繼續按住' : '還沒換完，先看清楚！',
     tip: '先看清楚按鈕躲進哪一個杯子，換完位置再伸手',
     live: { who: '手', place: '夜市的猜杯子攤位' },
     bg: '#0f2530',

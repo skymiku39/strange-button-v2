@@ -5,7 +5,16 @@ PIN.register({
   music: { bpm: 100, root: 174.6, bass: [0, null, null, null, null, null, -5, null, null, null, null, null], lead: [12, null, 7, null, 9, null, 7, null, 4, null, null, null], amb: [160, .45] },
   title: '公車下車鈴',
   subtitle: '全車的人都要下車。可是鈴睡著了。',
-  tip: '它睜開眼睛時，放開不要動；閉上眼睛再繼續伸',
+  steps: [['hold', '閉眼時按住'], ['up', '睜眼就放開'], ['tap', '碰到點一下']],
+  cue: c => c.state === 'ready' || c.data.mode === 'sleep' ? '' : c.holding ? 'up' : 'wait',
+  step: c => c.data.mode === 'sleep' ? 0 : 1,
+  during(c) {
+    const m = c.data.mode;
+    if (m === 'sleep') return c.holding ? '它睡著了，繼續按住' : '它睡著了，現在按住！';
+    if (m === 'stir') return c.holding ? '它要醒了，快放開！' : '它要醒了，先不要按';
+    return c.holding ? '快放開！它醒了' : '它醒著，等它閉眼再按';
+  },
+  tip: '像一二三木頭人：它閉眼才按住，睜眼就放開。手會停在原地',
   live: { who: '手', place: '一輛停不下來的公車' },
   at: 47,          // 場景錨點與按鈕中心的高度（%）
   eye: [0, -10, 26],
@@ -29,7 +38,7 @@ PIN.register({
   creep: true,
   holdTime: 3,
   retractTime: 9,
-  hint: '長按伸手，它睜眼就放開',
+  hint: '它閉眼時按住，睜眼就放開',
   bonus: { label: '15 秒內按到', check: c => c.t < 15 },
   chant: '（小聲）按！',
   lines: {

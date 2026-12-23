@@ -7,6 +7,14 @@
     music: { bpm: 138, root: 164.8, bass: [0, null, 0, null, 0, null, 0, null, 3, null, 3, null, -2, null, -2, null], lead: [null, null, 12, null, null, 15, null, null, null, null, 14, null, null, 10, null, null], hat: true },
     title: '電流急急棒',
     subtitle: '經典綜藝節目復活。按鈕是終點，也是主持人。',
+    steps: [['hold', '按住往下走'], ['drag', '左右拖過缺口'], ['tap', '放開再點']],
+    cue(c) {
+      if (c.state === 'ready' || !c.holding) return '';
+      const n = c.data.passed, to = n < 3 ? c.stage.clientWidth / 2 + c.data.x[n] * c.vmin() : c.btnX;
+      return Math.abs(to - c.armX) < 3 * c.vmin() ? 'hold' : to > c.armX ? 'right' : 'left';
+    },
+    step: c => c.holding && c.p > .05 ? 1 : 0,
+    during: '左右拖動，對準下一個缺口',
     tip: '手會自己往下走。左右拖動，穿過鐵條的缺口，指尖不要碰到',
     live: { who: '手', place: '綜藝節目攝影棚' },
     bg: '#1f4e5f',   // 直式畫面比背景圖高，頂端用同色補
@@ -38,7 +46,7 @@
     button: { label: '' },
     aim: true,
     holdTime: 5,
-    hint: '長按開始，左右拖動穿過缺口',
+    hint: '按住開始，左右拖動穿過缺口',
     bonus: { label: '15 秒內走到終點', check: c => c.t < 15 },
     chant: '終點！按！',
     lines: {

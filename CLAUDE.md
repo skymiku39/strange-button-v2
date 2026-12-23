@@ -27,6 +27,8 @@
 - 前景：`front(A)`（可省略）畫在按鈕前面、手後面，用來擋住按鈕（博物館的展示台）；`buttonArt` 可加 `thumb` 指定小圖的取景範圍；`bg` 是背景圖蓋不到時的底色。
 - 群眾：`crowd`（`Art` 裡的畫法名稱：`person`（預設）、`cat`、`pigeon`、`mission`）、`lines`（同樣幾種心情再加 `tired`、`angry`、`miss`、`leave`）、`chant`、`voicePitch`。
 - `waits: true`：本來就要停在按鈕上等時機的關卡（跨年、拍照、老師說、安可），直播不播「為什麼不按」。
+- 引導牌（`#guide`，`engine.js` 的 `guide()`）：`steps: [[圖示, 文字] × 3]` 是標題卡與關卡下方的三個步驟（圖示 `hold`／`up`／`tap`／`drag`／`look`，文字最多 7 個字；省略時用一般或瞄準的預設）；`step(ctx)` 回傳手還沒碰到按鈕時在第幾步（0 或 1）；`during`（字串或 `ctx =>` 字串）是伸手途中每一格的大字提示，要講「現在該做什麼」；`gauge(ctx)` 是碰到之後進度條改顯示的量（安可的拍數、大力士的力氣）。`cue(ctx)` 決定手旁邊那塊大字指令（`#coach`，字表在 `CUES`），回傳空字串就用預設（按住／放開／點／往左右拖）；指令牌會擋到關卡重點時用 `cueDy`（vmin）上下移。玩家眼睛看著手，動作指令一定要在這裡看得到，角落只放狀態。`setHint` 的事件訊息至少留 1.6 秒才會被 `during` 換掉。失手兩次後，待機提示會直接顯示 `tip`。
+- 規則不直覺的關卡一定要寫 `steps` 與 `during`；玩家反映過「搞不懂怎麼玩」，提示要直說，不要打啞謎。
 - 節奏：`rest`（手平常停在按鈕上方幾 vmin，預設停在畫面上緣）、`holdTime`、`retractTime`、`readyLimit`（秒）；`patience: { drain, failCost, tiredCost, missDrain }`（預設 3／10／12／1.5）。
 - 關卡：`aim: true` 讓手改由玩家左右控制，沒對準時手只能伸到 86%，加上 `mirror: true` 則左右相反，加上 `auto: true` 則玩家不能拖動、由場景用 `ctx.steer(px)` 決定手的位置（夾娃娃機）；`bonus: { label, check(ctx) }` 是第三顆星的挑戰，在 `onPress` 之後判定。
 - 特殊規則：`tip`（標題卡上的提示）；`creep: true` 放開不算失手，手停在半空慢慢縮（公車、火箭）；`secret: true` 沒對準時不報方向，避免洩漏答案（販賣機）；`quiet: true` 群眾不出聲、不播報發呆（最後一關）；`cheer: false` 按下時不歡呼（用 `ctx.mood` 指定群眾心情）；`beat: true` 碰到按鈕後不自動喊口號。

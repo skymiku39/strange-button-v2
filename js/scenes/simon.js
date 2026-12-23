@@ -8,6 +8,9 @@
     music: { bpm: 96, root: 261.6, bass: [0, null, null, null, 7, null, null, null, 5, null, null, null, 7, null, null, null], lead: [null, null, 12, null, null, null, 16, null, null, null, 14, null, null, null, 11, null] },
     title: '老師說',
     subtitle: '今天的代課老師是一顆按鈕。全世界都是同學。',
+    steps: [['hold', '按住不放'], ['up', '碰到就放開'], ['tap', '老師說才點']],
+    cue: c => c.state !== 'ready' ? '' : c.fails >= 2 && c.data.on && c.data.real ? 'tap' : 'listen',   // 哪句是真的要自己聽；失手兩次才直接講
+    cueDy: 27,   // 指令牌讓開老師說的那句話
     tip: '手先停在按鈕上。它說「老師說，按！」才可以按，別的都不算',
     live: { who: '手', place: '三年二班的教室' },
     at: 55,          // 場景錨點與按鈕中心的高度（%）

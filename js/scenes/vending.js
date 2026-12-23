@@ -5,6 +5,10 @@ PIN.register({
   music: { bpm: 116, root: 220, bass: [0, null, null, 0, -5, null, null, -5, -2, null, null, -2, -7, null, -5, null], lead: [null, 7, null, null, 10, null, 7, null, null, 5, null, null, 9, null, 5, null], hat: true, amb: [110, .3] },
   title: '自動販賣機',
   subtitle: '五顆按鈕，有一顆不是飲料。',
+  steps: [['drag', '按住選一顆'], ['up', '碰到就放開'], ['tap', '再點一下']],
+  cue: c => c.holding ? 'drag' : '',
+  cueDy: -15,   // 指令牌不要擋住飲料
+  during: '左右拖動，找會偷看你的那顆',
   tip: '左右拖動選一顆。它裝得很像，但是忍不住會偷看你',
   live: { who: '手', place: '一台自動販賣機' },
   at: 51,          // 場景錨點與按鈕中心的高度（%）
@@ -26,7 +30,7 @@ PIN.register({
   aim: true,
   secret: true,   // 直播與提示不能洩漏它在哪一邊
   holdTime: 1.8,
-  hint: '長按伸手，左右拖動選一顆',
+  hint: '按住伸手，左右拖動選一顆',
   patience: { missDrain: 0 },
   bonus: { label: '15 秒內找到它', check: c => c.t < 15 },
   chant: '就是它！',

@@ -9,8 +9,7 @@ html,body{height:100%;overflow:hidden;background:#121018;color:#f4efe6;
 /* 頂部 UI */
 #hud{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;
   padding:14px 16px;z-index:20;pointer-events:none;font-size:15px}
-#hint{background:rgba(0,0,0,.45);padding:8px 14px;border-radius:999px;transition:opacity .3s}
-#right{display:flex;gap:8px;align-items:center}
+#right{margin-left:auto;display:flex;gap:8px;align-items:center}
 #count{background:rgba(0,0,0,.45);padding:8px 12px;border-radius:999px}
 #mute,#pauseBtn{pointer-events:auto;border:0;background:rgba(0,0,0,.35);color:inherit;font-size:18px;
   width:38px;height:38px;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center}
@@ -93,7 +92,7 @@ html,body{height:100%;overflow:hidden;background:#121018;color:#f4efe6;
 #curtain.on i{transform:none}
 
 /* 耐心值 */
-#pat{position:absolute;left:16px;top:60px;z-index:20;pointer-events:none;font-size:12px;width:min(240px,55vw);transition:opacity .3s}
+#pat{position:absolute;left:16px;top:14px;z-index:20;pointer-events:none;font-size:12px;width:min(240px,55vw);transition:opacity .3s}
 #pat.hide{opacity:0}
 #pat{color:#fff;font-weight:700;text-shadow:0 0 3px rgba(0,0,0,.8),0 1px 2px rgba(0,0,0,.8)}
 #pat .bar{height:8px;border-radius:99px;background:rgba(255,255,255,.18);margin-top:4px;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.25)}

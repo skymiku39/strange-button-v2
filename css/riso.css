@@ -43,7 +43,7 @@
 @keyframes paper{0%{opacity:0;transform:translateY(-8vmin) rotate(0)}10%{opacity:1}85%{opacity:1}100%{opacity:0;transform:translateY(34vmin) rotate(560deg)}}
 
 /* 上方的介面 */
-.riso #hint,.riso #count{background:var(--paper);color:var(--ink);border-radius:0;font-weight:900}
+.riso #count{background:var(--paper);color:var(--ink);border-radius:0;font-weight:900}
 .riso #mute,.riso #pauseBtn{background:var(--ink);color:var(--paper);border-radius:0}
 .riso #pat{color:var(--ink);background:var(--paper);text-shadow:none;font-weight:900;padding:6px 10px 9px;box-sizing:content-box;width:min(210px,34vw)}
 /* 耐心畫成電池，快沒電就閃 */
@@ -62,7 +62,7 @@
 .riso .lv-badge{border-radius:0;background:var(--red);color:var(--paper);font-weight:900}
 .riso .lv-news{background:var(--paper);color:var(--ink)}
 .riso .lv-news b{background:var(--red);color:var(--paper);padding-right:30px;clip-path:polygon(0 0,100% 0,calc(100% - 16px) 100%,0 100%)}
-.riso .lv-react{top:126px;border-radius:0;background:var(--ink);color:var(--paper);padding:0 14px 0 0;overflow:hidden}
+.riso .lv-react{top:80px;border-radius:0;background:var(--ink);color:var(--paper);padding:0 14px 0 0;overflow:hidden}
 .riso .lv-react span{position:relative;width:54px;height:54px;background:var(--yellow);overflow:hidden;flex:none}
 .riso .lv-react span>*{position:absolute;left:-8%;top:2%;width:116%;height:auto;aspect-ratio:148/222}
 .riso .lv-react .art-face .m.hope{display:inline}
@@ -154,8 +154,60 @@
 .riso button:focus-visible{outline-color:var(--yellow)}
 
 .art-pic{height:min(20vmin,120px);width:auto;margin:0 auto 8px}
-@media (max-aspect-ratio:3/4){.riso .lv-react{max-width:48vw}.riso .lv-react p{font-size:13px}.riso #hint{font-size:12px;padding:8px 10px}.riso #result{max-width:calc(100vw - 36px);box-shadow:8px 8px 0 var(--ink)}}
+@media (max-aspect-ratio:3/4){.riso .lv-react{max-width:48vw}.riso .lv-react p{font-size:13px}.riso #result{max-width:calc(100vw - 36px);box-shadow:8px 8px 0 var(--ink)}}
 @media (prefers-reduced-motion:reduce){.art-rays,.art-face .eyes{animation:none!important}}
+/* 引導牌：一行大字、手到按鈕的進度條、三個步驟 */
+#guide{position:absolute;left:50%;bottom:56px;z-index:19;width:min(620px,calc(100vw - 24px));transform:translateX(-50%);pointer-events:none;
+  background:var(--paper);color:var(--ink);border:4px solid var(--ink);box-shadow:6px 6px 0 rgba(23,50,61,.35);visibility:hidden}
+#guide.show{visibility:visible}
+#hint{text-align:center;font-weight:900;font-size:clamp(17px,3.2vmin,26px);line-height:1.3;padding:6px 12px;min-height:1.3em}
+#guide .gauge{height:20px;background:#d9c295;border:solid var(--ink);border-width:3px 0;overflow:hidden}
+#guide .gauge i{display:block;height:100%;background:var(--red);transform:scaleX(0);transform-origin:0 0}
+#guide.touch .gauge i{background:var(--teal)}
+.steps{list-style:none;display:flex}
+.steps li{flex:1;display:flex;align-items:center;justify-content:center;gap:4px;padding:4px 6px;font-weight:900;font-size:clamp(13px,2.2vmin,17px);line-height:1.2}
+.steps li+li{border-left:3px solid var(--ink)}
+.steps .icon{width:36px;height:36px;margin:0;flex:none}
+.steps b{display:none}
+#guide .steps li{opacity:.4}
+#guide .steps li.on{opacity:1;background:var(--yellow)}
+#guide .steps li.on .icon{animation:nudge .7s ease-in-out infinite alternate}
+#guide .steps li.done{opacity:.75;background:#cfe3cf}
+@keyframes nudge{to{transform:translateY(-3px) scale(1.12)}}
+.riso #card .steps{background:var(--paper);color:var(--ink);margin-top:18px;border:4px solid var(--ink);width:min(620px,calc(100vw - 32px))}
+.riso #card .steps li{flex-direction:column;padding:10px 6px 12px;font-size:clamp(15px,2.8vmin,20px)}
+.riso #card .steps .icon{width:64px;height:64px}
+.riso #card .steps b{display:block;background:var(--red);color:var(--paper);width:1.6em;line-height:1.6em}
+/* 手旁邊的大字指令 */
+#coach{position:absolute;left:0;top:0;z-index:15;pointer-events:none;visibility:hidden}
+#coach.show{visibility:visible}
+#coach div{display:flex;flex-direction:column;align-items:center;background:var(--yellow);color:var(--ink);border:4px solid var(--ink);box-shadow:5px 5px 0 rgba(23,50,61,.45);padding:4px 10px 8px;animation:cuein .18s ease-out}
+#coach .icon{width:clamp(52px,11vmin,92px);height:clamp(52px,11vmin,92px);margin:0}
+#coach b{font-size:clamp(28px,6vmin,52px);line-height:1.1;font-weight:900;white-space:nowrap}
+#coach i{display:block;width:100%;height:10px;margin-top:6px;background:var(--paper);border:3px solid var(--ink);box-sizing:border-box;overflow:hidden}
+#coach u{display:block;height:100%;background:var(--red);transform:scaleX(0);transform-origin:0 0}
+#coach.c-up div{background:var(--teal);color:var(--paper)}
+#coach.c-tap div,#coach.c-mash div,#coach.c-beat div{background:var(--red);color:var(--paper)}
+#coach.c-wait div,#coach.c-look div,#coach.c-listen div{background:var(--paper)}
+#coach.c-tap .icon,#coach.c-mash .icon,#coach.c-up .icon{animation:nudge .3s ease-in-out infinite alternate}
+@keyframes cuein{0%{transform:scale(1.35)}100%{transform:none}}
+@media (max-aspect-ratio:3/4){
+  .steps li{flex-direction:column;gap:0}
+}
+@media (max-height:480px) and (min-aspect-ratio:4/3){
+  #guide{bottom:50px;border-width:3px}
+  #hint{font-size:16px;padding:2px 10px}
+  #guide .gauge{height:12px;border-width:2px 0}
+  .steps .icon{width:22px;height:22px}
+  .steps li{padding:1px 6px}
+  .riso #card h1{font-size:44px;margin:4px 0}
+  .riso #card .steps{margin-top:6px}
+  .riso #card .steps li{flex-direction:row;padding:4px 6px}
+  .riso #card .steps .icon{width:34px;height:34px}
+  .riso #card .goals{flex-direction:row;gap:14px;margin-top:6px}
+}
+@media (prefers-reduced-motion:reduce){#coach div,#coach .icon,#guide .steps li.on .icon{animation:none}}
+
 /* 手機橫拿：結算卡左邊放頭條、右邊放成績，按鈕不用捲就按得到 */
 @media (max-height:480px) and (min-aspect-ratio:4/3){
   .riso #result{width:min(92vw,760px);padding:14px 20px;border-top-width:8px}

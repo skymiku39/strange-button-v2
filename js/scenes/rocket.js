@@ -5,6 +5,14 @@ PIN.register({
   music: { bpm: 126, root: 146.8, bass: [0, null, 0, 0, null, 0, null, 0, -4, null, -4, -4, null, -2, null, -2], lead: [12, 15, 19, 15, 12, 15, 19, 15, 8, 12, 15, 12, 10, 14, 17, 14], hat: true, amb: [90, .4] },
   title: '火箭發射',
   subtitle: '全人類的希望，是一顆滷蛋。',
+  steps: [['hold', '按住伸筷子'], ['up', '太抖就放開'], ['tap', '碰到點一下']],
+  cue: c => c.state === 'ready' ? '' : c.holding ? c.data.shake > .55 ? 'up' : '' : c.data.shake > .15 && c.p > .05 ? 'wait' : '',
+  step: c => c.data.shake > .55 || (!c.holding && c.data.shake > .15) ? 1 : 0,
+  during(c) {
+    const s = c.data.shake;
+    if (c.holding) return s > .55 ? '太抖了，快放開！' : '按住伸過去，太抖就放開';
+    return c.p > .05 ? s > .15 ? '等它穩下來……' : '穩了，再按住！' : '';
+  },
   tip: '一直按住筷子會越來越抖。抖太大就放開喘口氣，再繼續',
   live: { who: '筷子', place: '火箭發射中心' },
   tool: 'chopsticks',
@@ -31,7 +39,7 @@ PIN.register({
   creep: true,
   holdTime: 2.6,
   retractTime: 9,
-  hint: '長按伸筷子，太抖就放開',
+  hint: '按住伸筷子，太抖就放開',
   chant: '發射！',
   lines: {
     bored: ['咖啡都冷了', '預算要爆了', '我們在等什麼？', '（假裝很忙）', '誰把滷蛋裝上去的', '用筷子是誰的主意', '我午餐少一顆蛋'],

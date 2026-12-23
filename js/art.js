@@ -280,6 +280,13 @@
   // 往畫面外走的人（走路或奔跑）
   const body = (run) => oval(2, -36, 13, 14, '#c9713f') + path('M-12 -38 C-14 -56 18 -56 16 -38 C6 -44 -4 -44 -12 -38Z', C.ink) + path('M-12 -20 H14 L12 14 H-10Z', C.red)
     + line(run ? 'M-8 10 L-22 26 L-40 22 M8 10 L20 26 L12 46' : 'M-4 12 L-16 46 M6 12 L18 44', 9, C.sea) + line(run ? 'M-10 -12 L-28 -20 L-38 -8 M12 -12 L28 2 L40 -10' : 'M-10 -12 L-20 10 M12 -12 L22 8', 8, '#c9713f');
+  // 操作示範：手指按住、放開、點一下、按住拖動、先看
+  const finger = (y, ring) => ring + move(0, y, 1, path('M-10 -30 C-10 -42 10 -42 10 -30 V2 H22 C32 2 34 10 32 18 L27 44 H-17 L-31 20 C-34 12 -26 8 -20 13 L-10 21Z', C.paper) + `<path d="M-10 -30 C-10 -42 10 -42 10 -30 V2 H22 C32 2 34 10 32 18 L27 44 H-17 L-31 20 C-34 12 -26 8 -20 13 L-10 21Z" fill="none" stroke="${C.ink}" stroke-width="5" stroke-linejoin="round"/>`);
+  ICON.hold = () => finger(8, oval(0, -26, 25, 25, C.red) + oval(0, -26, 16, 16, C.yellow));
+  ICON.up = () => finger(6, line('M36 6 V-40 M22 -26 L36 -42 L50 -26', 8, C.red));
+  ICON.tap = () => finger(8, line('M0 -40 V-52 M-20 -34 L-30 -46 M20 -34 L30 -46', 8, C.red));
+  ICON.drag = () => finger(8, line('M-18 -26 H-46 M-34 -38 L-48 -26 L-34 -14 M18 -26 H46 M34 -38 L48 -26 L34 -14', 7, C.red));
+  ICON.look = () => oval(0, 0, 48, 32, C.ink) + oval(0, 0, 41, 25, C.paper) + oval(0, 0, 19, 19, C.red) + oval(0, 0, 9, 9, C.ink);
   ICON.walk = () => body(false); ICON.run = () => body(true);
   Art.icon = (name, cls) => img('icon ' + (cls || ''), uri([-54, -54, 108, 108], ICON[name]()));
   Art.iconAt = (name, x, y, size, rot) => move(x, y, size / 100, ICON[name](), rot);   // 畫進背景裡

@@ -6,6 +6,9 @@
     music: { bpm: 126, root: 196, bass: [0, null, 7, null, 0, null, 7, null, 5, null, 12, null, 7, null, 2, null], lead: [12, 14, 16, null, 12, null, 16, null, 17, null, 14, null, 16, 14, 11, null], hat: true },
     title: '大力士按鈕',
     subtitle: '沒有人按得動它。全世界買了票來看你試。',
+    steps: [['hold', '按住不放'], ['up', '碰到就放開'], ['tap', '一直狂點']],
+    cue: c => c.state === 'ready' ? 'mash' : '',
+    gauge: c => c.data.force,
     tip: '手碰到按鈕之後，一直點！它會頂回來',
     live: { who: '手', place: '馬戲團帳篷' },
     at: 47,          // 場景錨點與按鈕中心的高度（%）

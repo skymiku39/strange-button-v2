@@ -5,6 +5,10 @@ PIN.register({
   music: { bpm: 58, root: 146.8, bass: [0, null, null, null, null, null, null, null, 1, null, null, null, null, null, null, null], lead: [null, null, 12, null, null, null, 13, null, null, null, null, 7, null, null, null, null], amb: [240, .22] },
   title: '停電了',
   subtitle: '全世界都看不見。電燈開關比大家更怕黑。',
+  steps: [['drag', '按住照亮找'], ['up', '碰到就放開'], ['tap', '再點一下']],
+  cue: c => c.holding ? 'drag' : '',
+  cueDy: -17,   // 指令牌不要擋住照亮的地方
+  during: '左右拖動，用光找出開關',
   tip: '手電筒在你手上：按住往下照，左右拖動找開關',
   live: { who: '手', place: '一間停電的客廳' },
   at: 48,          // 場景錨點與按鈕中心的高度（%）
@@ -29,7 +33,7 @@ PIN.register({
   aim: true,
   secret: true,    // 播報和提示不能洩漏它在哪一邊
   holdTime: 1.6,
-  hint: '長按往下照，左右拖動找開關',
+  hint: '按住往下照，左右拖動找開關',
   patience: { missDrain: 1 },
   bonus: { label: '12 秒內開燈', check: c => c.t < 12 },
   chant: '開燈！',

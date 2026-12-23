@@ -7,7 +7,11 @@
     music: { bpm: 128, root: 220, bass: [0, null, 7, null, 0, null, 7, null, 5, null, 9, null, 7, null, 4, null], lead: [12, null, null, 16, null, null, 19, null, null, 16, null, null, 14, null, 11, null], hat: true },
     title: '夾娃娃機',
     subtitle: '最後一枚十元硬幣。它戴上耳朵，假裝自己是娃娃。',
-    tip: '爪子會自己左右移動。到它正上方時長按，爪子就會放下去',
+    steps: [['look', '等爪子到上方'], ['hold', '按住放下爪子'], ['tap', '放開再點']],
+    cue: c => c.state !== 'idle' || Math.abs(c.btnX - c.armX) < 6 * c.vmin() ? '' : 'wait',
+    step: c => c.holding ? 1 : 0,
+    during: c => c.holding ? '繼續按住，爪子放下去了' : '',
+    tip: '爪子會自己左右移動。到它正上方時按住，爪子就會放下去',
     live: { who: '爪子', place: '捷運站旁的娃娃機店' },
     bg: '#e8462f',
     at: 58,          // 場景錨點與按鈕中心的高度（%）
@@ -58,7 +62,7 @@
     secret: true,
     holdTime: 1.25,
     retractTime: .9,
-    hint: '到它正上方就長按',
+    hint: '爪子到它正上方時，按住！',
     bonus: { label: '8 秒內夾到它', check: c => c.t < 8 },
     chant: '夾！',
     lines: {

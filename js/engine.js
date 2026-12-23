@@ -44,6 +44,8 @@
   let armX = 0, armH = 0, jit = 0, speedMul = 1;
   let progress = L.loadProgress(null);
   let prevOffX = 0, away = false;
+  let hintUntil = 0, guideOn = false, stepNow = -1, offT = 0;
+  let cueNow = '', coachBar = null, coachW = 0, coachH = 0, coachSide = 1;
   let twistDark = null;           // 加班突發狀況「跳電」的黑幕
   let run = null;                 // 加班直播：{ deck, n（按了幾顆）, patience }，一般關卡是 null
   const keys = { left: false, right: false };
@@ -188,10 +190,87 @@
     const len = [...text].length;
     els.big.style.fontSize = (len <= 3 ? 14 : Math.max(5.5, 14 - (len - 3) * .4)) + 'vmin';
   }
-  function setHint(t) { els.hint.textContent = t; els.hint.style.opacity = t ? 1 : 0; }
+  // soft 是流程裡的一般提示，馬上可以被 guide() 換掉；其他（失手原因、關卡事件）至少留 1.6 秒讓人看完
+  function setHint(t, soft) {
+    if (els.hint.textContent !== t) els.hint.textContent = t;
+    hintUntil = soft || !t ? 0 : sceneT + 1.6;
+  }
+
+  /* ---------- 引導牌：現在第幾步、還差多少、該做什麼 ---------- */
+  const STEPS = [['hold', '按住不放'], ['up', '碰到就放開'], ['tap', '再點一下']];
+  const AIM_STEPS = [['drag', '按住＋左右拖'], ['up', '碰到就放開'], ['tap', '再點一下']];
+  function stepsOf(s) { return s.steps || (s.aim ? AIM_STEPS : STEPS); }
+  function stepsHtml(s) { return stepsOf(s).map(([icon, text], i) => `<li><b>${i + 1}</b>${Art.icon(icon)}<span>${text}</span></li>`).join(''); }
+  function during() {
+    if (holding && reach.locked) return '手指先放開，再重新按住';
+    if (typeof scene.during === 'function') { const t = scene.during(ctx); if (t) return t; }
+    if (!holding) return '';
+    if (typeof scene.during === 'string') return scene.during;
+    if (scene.aim && !scene.auto && !scene.secret) {
+      if (offT < .25) return '對準了！繼續按住';   // 按鈕會動，偏一下下不用一直換字
+      return geo.cx + off.x > armX ? '往右拖，對準按鈕' : '往左拖，對準按鈕';
+    }
+    return reach.p > .7 ? '快碰到了，按住！' : '繼續按住，手正在伸過去';
+  }
+  function guide(dt) {
+    const on = phase === 'play';
+    if (on !== guideOn) { guideOn = on; els.guide.classList.toggle('show', on); if (!on) { els.coach.className = ''; cueNow = ''; stepNow = -1; } }
+    if (!on) return;
+    const st = reach.state;
+    offT = onTarget ? 0 : offT + dt;
+    if (st !== 'ready' && st !== 'pressed' && sceneT >= hintUntil) { const t = during(); if (t) setHint(t, true); }
+    let k = st === 'pressed' ? 3 : st === 'ready' ? (holding ? 1 : 2) : scene.step ? scene.step(ctx) : 0;
+    if (st === 'ready' && scene.steps && scene.steps[1][0] !== 'up') k = 2;   // 前兩步都在伸手的關卡：碰到就是最後一步
+    if (k !== stepNow) {
+      stepNow = k;
+      [...els.steps.children].forEach((e, i) => { e.className = i === k ? 'on' : i < k ? 'done' : ''; });
+    }
+    const g = st === 'ready' && scene.gauge ? scene.gauge(ctx) : st === 'ready' || st === 'pressed' ? 1 : reach.p;
+    els.gauge.style.transform = `scaleX(${g.toFixed(3)})`;
+    els.guide.classList.toggle('touch', st === 'ready');
+    coach(g);
+  }
+
+  /* ---------- 手旁邊的大字指令：眼睛看著手，要做的動作就寫在手旁邊 ---------- */
+  const CUES = {
+    hold: ['hold', '按住'], up: ['up', '放開！'], tap: ['tap', '點！'], wait: ['look', '先等等'], look: ['look', '看清楚'],
+    left: ['drag', '往左拖'], right: ['drag', '往右拖'], drag: ['drag', '左右拖'], beat: ['tap', '跟拍點'], mash: ['tap', '狂點！'], listen: ['look', '仔細聽'],
+  };
+  function cueOf() {
+    const st = reach.state;
+    if (st === 'pressed') return '';
+    if (holding && (reach.locked || st === 'ready')) return 'up';
+    const own = scene.cue && scene.cue(ctx);
+    if (own) return own;
+    if (st === 'ready') return 'tap';
+    if (scene.aim && !scene.auto && !scene.secret && holding && offT >= .25) return (geo.cx + off.x > armX) !== !!scene.mirror ? 'right' : 'left';
+    return 'hold';
+  }
+  function coach(g) {
+    const cue = cueOf(), e = els.coach;
+    if (cue !== cueNow) {
+      cueNow = cue;
+      if (cue) {
+        const [icon, word] = CUES[cue];
+        e.innerHTML = `<div>${Art.icon(icon)}<b>${word}</b><i><u></u></i></div>`;
+        coachBar = e.querySelector('u');
+        coachW = e.offsetWidth; coachH = e.offsetHeight;
+      }
+      e.className = cue ? 'show c-' + cue : '';
+    }
+    if (!cue) return;
+    const gapR = geo.hs * .5, gapL = geo.hs * .65, tall = geo.w < els.stage.clientHeight;
+    const fitsR = armX + gapR + coachW < geo.w - 8, fitsL = armX - gapL - coachW > 8;
+    if (coachSide > 0 ? !fitsR && fitsL : !fitsL || armX < geo.w * .4) coachSide = -coachSide;
+    const x = Math.max(8, Math.min(geo.w - coachW - 8, coachSide > 0 ? armX + gapR : armX - gapL - coachW));
+    const y = Math.max(tall ? 122 : 8, armH - geo.hs * .55 - coachH / 2 + (scene.cueDy || 0) * vmin());   // 直拿時上方有狀態列，讓開
+    e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
+    coachBar.style.transform = `scaleX(${g.toFixed(3)})`;
+  }
   function idleHint() {
-    if (holding && reach.locked) return '先放開，再重新長按';   // 失手後手指還壓著
-    return scene.hint || (scene.aim ? '長按伸手，按住時左右拖動瞄準' : '長按畫面，把手伸向按鈕');
+    if (holding && reach.locked) return '先放開，再重新按住';   // 失手後手指還壓著
+    if (fails >= 2 && scene.tip) return '訣竅：' + scene.tip;   // 一直失手就直接講清楚
+    return scene.hint || (scene.aim ? '按住畫面，同時左右拖動對準按鈕' : '按住畫面不放，手就會伸過去');
   }
   function patienceCfg() {
     const pc = Object.assign({ drain: 3, failCost: 10, tiredCost: 12, missDrain: 1.5 }, scene.patience);
@@ -212,6 +291,7 @@
     get fails() { return fails; },
     get patience() { return patience; },
     get playing() { return phase === 'play'; },
+    get aligned() { return offT < .25; },
     get btnX() { return geo.cx + off.x; },  // 按鈕目前的中心與寬度（px）
     get btnW() { return geo.btnW * off.s; },
     get clips() { return Object.keys(progress.clips); },   // 玩家上過的頭條編號（剪報簿）
@@ -228,7 +308,7 @@
       const wasReady = reach.state === 'ready';
       L.nudge(reach, a);
       if (kind !== null) report(kind || 'slip');
-      if (wasReady) setHint(holding && !reach.locked ? '繼續按住……' : '跑掉了！再長按把手伸過去');
+      if (wasReady) setHint(holding && !reach.locked ? '繼續按住……' : '跑掉了！再按住，把手伸過去');
     },
     fail(kind) { fail(kind || 'sad'); },
     // 按鈕自己來碰手：直接算碰到
@@ -279,14 +359,15 @@
     sadUntil = performance.now() + 1600;
     chorus(kind === 'tired' ? 'tired' : 'sad');
     Sfx.sad();
-    setHint(kind === 'tired' ? '撐太久縮回去了……再長按一次' : '啊，縮回去了。再長按一次');
+    setHint(kind === 'tired' ? '撐太久縮回去了！碰到之後要記得點一下' : '太早放開了！要按到手碰到按鈕為止');
   }
   function onReady() {
-    if (scene.quiet) { setHint(holding ? '放開，再點一下。' : '點一下。'); return; }
+    if (scene.quiet) { setHint(holding ? '放開，再點一下。' : '點一下。', true); return; }
     chatterT = .5;
     chorus('ready', 5);
     Sfx.gasp();
-    setHint(holding ? '放開，再點一下按下去！' : '點一下，按下去！');
+    const wait = scene.waits || scene.beat;   // 這些關卡碰到之後不是馬上點，點法由關卡自己提示
+    setHint(holding ? (wait ? '碰到了！先放開手指' : '碰到了！放開，再點一下') : wait ? '碰到了！' : '點一下，按下去！', true);
   }
 
   function loadScene(id) {
@@ -338,18 +419,20 @@
   function showCard() {
     phase = 'intro';
     setHint('');
-    const aimTip = (scene.tip ? `<p class="tip">${scene.tip}</p>` : '') + (scene.aim && !scene.auto ? '<p class="tip">瞄準：按住時左右拖動，或用鍵盤 ←→</p>' : '');
+    const aimTip = `<ol class="steps">${stepsHtml(scene)}</ol>` + (scene.tip ? `<p class="tip">${scene.tip}</p>` : '');
+    els.steps.innerHTML = stepsHtml(scene);
+    stepNow = -1; hintUntil = 0;
     els.card.innerHTML = `<small>${run ? `加班直播　第 ${run.n + 1} 顆` : `第 ${levelNo(scene.id)} 關　全球直播`}</small><h1>${scene.title}</h1><p>${scene.subtitle || ''}</p>${aimTip}${run ? (run.twist ? `<p class="twist"><b>突發狀況：${TWIST[run.twist][0]}</b>${TWIST[run.twist][1]}</p>` : '') : goalsHtml()}<div class="go">點一下開始</div>`;
     els.card.classList.add('show');
     clearTimeout(cardTimer);
-    cardTimer = setTimeout(startPlay, run ? 3000 : 4500);
+    if (run) cardTimer = setTimeout(startPlay, 4000);   // 一般關卡等玩家看完，自己點了才開始
   }
   function startPlay() {
     if (phase !== 'intro') return;
     clearTimeout(cardTimer);
     els.card.classList.remove('show');
     phase = 'play';
-    setHint(idleHint());
+    setHint(idleHint(), true);
     if (away || document.hidden) pause();   // 標題卡時切到別的視窗：等玩家回來
   }
 
@@ -530,7 +613,7 @@
     els.stage.classList.remove('paused');
     els.pause.classList.remove('show');
     Sfx.pause(false);
-    setHint(reach.state === 'ready' ? '點一下，按下去！' : idleHint());
+    setHint(reach.state === 'ready' ? '點一下，按下去！' : idleHint(), true);
   }
   function pauseAct(a) {
     if (phase !== 'paused') return;
@@ -660,7 +743,7 @@
     }
     if (phase !== 'play') return;
     // 失手後要等手完全收回去才能再出手（夾娃娃機）：這次按住不算
-    if (reach.wait) { holding = true; lastPX = null; reach.locked = true; setHint('等它回到上面，再長按一次'); return; }
+    if (reach.wait) { holding = true; lastPX = null; reach.locked = true; setHint('等它回到上面，再按住一次'); return; }
     if (reach.state === 'ready' && !holding) {
       if (!scene.onTap || scene.onTap(ctx)) { doPress(); return; }
       els.btn.classList.add('down');               // 還沒按完：彈一下就好
@@ -673,7 +756,7 @@
       turns = 0; lastDir = 0; missed = false;
     }
     holding = true; lastPX = x === undefined ? null : x;
-    if (reach.state !== 'ready') setHint('繼續按住……');
+    if (reach.state !== 'ready') setHint('繼續按住……', true);
   }
   function up() {
     if (!holding) return;
@@ -683,8 +766,8 @@
     if (scene.creep) reach.quiet = true;   // 放開只是停手，不算失手
     if (L.release(reach) === 'fail') { report('release', { cm: C.gapCm(p) }); fail('sad'); }
     else if (moving && !reach.quiet) report('tap');
-    if (reach.state === 'ready') setHint('點一下，按下去！');
-    else if (reach.state === 'idle') setHint(idleHint());
+    if (reach.state === 'ready') setHint('點一下，按下去！', true);
+    else if (reach.state === 'idle') setHint(idleHint(), true);
   }
 
   /* ---------- 繪製 ---------- */
@@ -765,13 +848,13 @@
           L.nudge(reach, -(1 - HOVER_CAP));
           if (!holding) reach.quiet = true;
           if (Math.abs(off.x - prevOffX) > .01) report('dodge');   // 玩家自己拖偏的不算它躲開
-          setHint(holding ? '跑掉了！左右拖動對準它' : '跑掉了！再長按，左右拖動對準它');
+          setHint(holding ? '跑掉了！左右拖動對準它' : '跑掉了！再按住，左右拖動對準它', holding && !scene.secret);
         }
         prevOffX = off.x;
         const ev = L.step(reach, holding, dt, cfg(), speedMul, ok ? 1 : HOVER_CAP);
         const nowCapped = !ok && holding && !reach.locked && reach.state === 'reaching' && reach.p >= HOVER_CAP - 1e-6;
         if (nowCapped && !capped) {
-          if (!scene.auto) setHint(scene.secret ? '是這顆嗎？左右拖動換一顆' : '對不準！按住時左右拖動來瞄準');
+          if (scene.secret && !scene.auto) setHint('是這顆嗎？左右拖動換一顆');   // 其他關卡由 during() 直接講往哪邊拖
           const d = armX - (geo.cx + off.x);
           if (!scene.secret && sceneT - missT > 2.5) {   // 按鈕會動的關卡一直進出，不要洗版
             missed = true; missT = sceneT;
@@ -783,7 +866,7 @@
           if (e === 'ready') { report('ready'); onReady(); }
           else if (e === 'again') { if (!scene.creep) report('start', { idle: 0 }); }
           else if (e === 'tired') { report('tired', { secs: cfg().readyLimit }); fail('tired'); }
-          else if (e === 'idle') setHint(idleHint());
+          else if (e === 'idle') setHint(idleHint(), true);
         }
         watch();
         const pc = patienceCfg();
@@ -798,6 +881,7 @@
       if (m !== mood) { mood = m; applyMood(m); }
     }
     render(now, dt);
+    guide(dt);
     if (scene && (phase === 'play' || phase === 'result')) {
       recT += dt;
       Live.sample(recT, {
@@ -813,7 +897,7 @@
     els = {
       stage: $('#stage'), props: $('#props'), big: $('#big'), btnWrap: $('#btnWrap'), front: $('#front'), btn: $('#btn'),
       label: $('#btn .label'), eye: $('#btn .eye'), btnArt: $('#btn .btn-art'), pupil: $('#btn .pupil'), arm: $('#arm'), tip: $('#arm .tip'),
-      crowd: $('#crowd'), hint: $('#hint'), count: $('#count'), card: $('#card'), result: $('#result'),
+      crowd: $('#crowd'), hint: $('#hint'), guide: $('#guide'), gauge: $('#guide .gauge i'), steps: $('#guide .steps'), coach: $('#coach'), count: $('#count'), card: $('#card'), result: $('#result'),
       resultBody: $('#resultBody'), resultBtns: $('#resultBtns'), flash: $('#flash'), curtain: $('#curtain'),
       title: $('#title'), mute: $('#mute'), pat: $('#pat'), patFill: $('#pat .fill'),
       select: $('#select'), selectGrid: $('#selectGrid'), selectTotal: $('#selectTotal'), selectMenu: $('#selectMenu'), album: $('#album'), paper: $('#paper'), albumGrid: $('#albumGrid'),

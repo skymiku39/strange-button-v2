@@ -5,7 +5,11 @@ PIN.register({
   music: { bpm: 72, root: 196, bass: [0, null, null, null, 7, null, null, null, 5, null, null, null, 4, null, null, null], lead: [16, null, null, 14, null, null, 12, null, 11, null, null, 12, null, null, 7, null], amb: [200, .1] },
   title: '請勿觸碰',
   subtitle: '鎮館之寶是一顆很怕生的按鈕。',
-  tip: '你越急，它縮得越深。有時候，等待才是伸手',
+  steps: [['hold', '按住伸一半'], ['up', '放開等它來'], ['tap', '碰到點一下']],
+  cue: c => c.state !== 'reaching' ? '' : c.holding ? c.p >= .6 ? 'up' : '' : c.p > .3 ? 'wait' : '',
+  step: c => c.p > .3 && (!c.holding || c.p >= .6) ? 1 : 0,
+  during: c => c.holding && c.p < .6 ? '慢慢伸過去，先不用碰到' : '',
+  tip: '伸到一半就放開，不要動，它會自己過來碰你',
   live: { who: '手', place: '國立按鈕博物館' },
   at: 52,          // 場景錨點與按鈕中心的高度（%）
   eye: [3, -10, 26],
@@ -34,7 +38,7 @@ PIN.register({
   holdTime: 2.4,
   retractTime: 24,
   readyLimit: 6,
-  hint: '長按伸手……它好像在看你',
+  hint: '按住伸手，伸到一半就放開',
   bonus: { label: '15 秒內讓它來碰你', check: c => c.t < 15 },
   chant: '（小聲）按！',
   lines: {

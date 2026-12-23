@@ -26,6 +26,8 @@
     music: { bpm: 76, root: 196, bass: [0, null, 0, null, -5, null, -5, null], lead: [12, null, 7, null, 9, 7, 4, null, 5, null, 9, null, 7, null, null, null], amb: [500, .03] },
     title: '歷史性的一刻',
     subtitle: '兩國打了三百年，今天要握手言和。你負責拍照。',
+    steps: [['hold', '按住不放'], ['up', '碰到就放開'], ['tap', '握手才點']],
+    cue: c => c.state === 'ready' && !c.data.shaking ? 'wait' : '',
     tip: '手先停在快門上，等他們握到手的那一瞬間再點',
     live: { who: '手', place: '和平協議簽署現場' },
     at: 52,          // 場景錨點與按鈕中心的高度（%）

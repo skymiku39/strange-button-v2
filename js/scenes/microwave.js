@@ -5,7 +5,9 @@ PIN.register({
   music: { bpm: 104, root: 196, bass: [0, null, null, 0, null, null, -2, null, -4, null, null, -4, null, -5, null, null], lead: [null, null, 12, null, 11, null, 12, null, null, null, 8, null, 7, null, 6, null], amb: [130, .3] },
   title: '微波爐的最後一秒',
   subtitle: '全世界的貓都在等。可是「開」是一隻老鼠。',
-  tip: '它躲進洞裡時不要放開，守著；它一出來就快按',
+  steps: [['hold', '按住守著'], ['up', '碰到就放開'], ['tap', '馬上點一下']],
+  during: c => !c.holding ? '' : c.data.mode === 'hide' ? '它躲起來了，按住守著' : c.data.lick > 0 ? '貓在舔毛，繼續按住' : '繼續按住，把貓掌伸過去',
+  tip: '老鼠躲進洞裡時手指繼續按住，等它出來',
   readyLimit: 9,   // 等太久會先躲回去，不會用到
   live: { who: '貓掌', place: '一台微波爐' },
   tool: 'paw',
@@ -88,7 +90,7 @@ PIN.register({
         c.nudge(-.25, null);
         if (!c.holding) c.lock();
         c.chorus('sad', 4);
-        c.setHint(c.holding ? '又躲回去了……按住守著' : '又躲回去了！再長按一次');
+        c.setHint(c.holding ? '又躲回去了……按住守著' : '又躲回去了！再按住一次');
       }
     }
     const peeking = d.mode === 'hide' && d.peek < 0 && d.peek > -.4;

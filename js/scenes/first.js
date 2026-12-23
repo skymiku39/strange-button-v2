@@ -4,6 +4,7 @@ PIN.register({
   music: { bpm: 66, root: 220, bass: [0, null, null, null, null, null, null, null, -4, null, null, null, null, null, null, null], lead: [null, null, 7, null, null, null, 12, null, null, null, 8, null, null, 3, null, null] },
   title: '一顆按鈕',
   subtitle: '按下去就好。真的。',
+  tip: '左上角是全世界的耐心，用完就失敗',
   live: { who: '手', place: '一間什麼都沒有的房間' },
   at: 46,          // 場景錨點與按鈕中心的高度（%）
   eye: [4, -5, 34],

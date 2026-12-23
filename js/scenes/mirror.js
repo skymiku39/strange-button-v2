@@ -4,6 +4,8 @@ PIN.register({
   music: { bpm: 108, root: 174.6, bass: [0, null, null, 7, null, null, 4, null, 5, null, null, 0, null, null, 7, null], lead: [null, 16, null, null, 14, null, null, null, null, 12, null, null, 11, null, 7, null], hat: true },
   title: '鏡子裡',
   subtitle: '你看到的是鏡子。按鈕正在剪頭髮，但是它沒有頭髮。',
+  steps: [['drag', '反方向拖'], ['up', '碰到就放開'], ['tap', '再點一下']],
+  during: c => !c.holding ? '' : c.aligned ? '對準了！繼續按住' : c.btnX > c.armX ? '按鈕在右邊，要往左拖' : '按鈕在左邊，要往右拖',
   tip: '鏡子裡左右相反：想往右，就往左拖',
   live: { who: '鏡子裡的手', place: '街角的理髮廳' },
   at: 50,          // 場景錨點與按鈕中心的高度（%）
@@ -41,7 +43,7 @@ PIN.register({
   aim: true,
   mirror: true,    // 拖動與方向鍵都左右相反
   holdTime: 2,
-  hint: '長按伸手。鏡子裡左右相反！',
+  hint: '按住伸手，拖動方向是相反的！',
   bonus: { label: '12 秒內按到它', check: c => c.t < 12 },
   chant: '按下去！',
   lines: {
