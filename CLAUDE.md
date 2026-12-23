@@ -6,6 +6,10 @@
 - 執行：直接用瀏覽器開 `index.html`；`index.html?scene=<id>` 跳過標題與選關直接進某關（不管有沒有解鎖）；`index.html?overtime=1` 直接進加班直播。
 - 測試：`pnpm test`（等同 `node --test "tests/*.test.js"`；寫成 `node --test tests/` 在 Node 24 會失敗）
 
+## 部署
+- GitHub Pages 直接發布 `feat/level-scenes` 分支的根目錄，推送後約一分鐘就會更新 https://skymiku39.github.io/strange-button-v2/ 。`index.html` 的 `og:` 標籤寫死這個網址；`img/share.png`（1200×630）與 `img/icon.png` 是連結預覽與主畫面圖示。
+- 要支援 Safari 15：不要用 `safe center`、`:has()` 這類更新的語法。
+
 ## 結構
 - `js/logic.js`：不碰 DOM 的純邏輯（伸手狀態機、瞄準判定、星級、進度、倒數文字、節奏），瀏覽器掛在 `window.Logic`、Node 用 `require`。測試只測這個檔、`commentary.js`，以及每一關的資料有沒有齊全（`tests/scenes.test.js`）。
 - `js/audio.js`：Web Audio 合成的群眾聲音、音效與配樂（`window.Sfx`），沒有音效檔。
@@ -27,7 +31,7 @@
 - 前景：`front(A)`（可省略）畫在按鈕前面、手後面，用來擋住按鈕（博物館的展示台）；`buttonArt` 可加 `thumb` 指定小圖的取景範圍；`bg` 是背景圖蓋不到時的底色。
 - 群眾：`crowd`（`Art` 裡的畫法名稱：`person`（預設）、`cat`、`pigeon`、`mission`）、`lines`（同樣幾種心情再加 `tired`、`angry`、`miss`、`leave`）、`chant`、`voicePitch`。
 - `waits: true`：本來就要停在按鈕上等時機的關卡（跨年、拍照、老師說、安可），直播不播「為什麼不按」。
-- 引導牌（`#guide`，`engine.js` 的 `guide()`）：`steps: [[圖示, 文字] × 3]` 是標題卡與關卡下方的三個步驟（圖示 `hold`／`up`／`tap`／`drag`／`look`，文字最多 7 個字；省略時用一般或瞄準的預設）；`step(ctx)` 回傳手還沒碰到按鈕時在第幾步（0 或 1）；`during`（字串或 `ctx =>` 字串）是伸手途中每一格的大字提示，要講「現在該做什麼」；`gauge(ctx)` 是碰到之後進度條改顯示的量（安可的拍數、大力士的力氣）。`cue(ctx)` 決定手旁邊那塊大字指令（`#coach`，字表在 `CUES`），回傳空字串就用預設（按住／放開／點／往左右拖）；指令牌會擋到關卡重點時用 `cueDy`（vmin）上下移。玩家眼睛看著手，動作指令一定要在這裡看得到，角落只放狀態。`setHint` 的事件訊息至少留 1.6 秒才會被 `during` 換掉。失手兩次後，待機提示會直接顯示 `tip`。
+- 引導牌（`#guide`，`engine.js` 的 `guide()`）：`steps: [[圖示, 文字] × 3]` 是標題卡與關卡下方的三個步驟（圖示 `hold`／`up`／`tap`／`drag`／`look`，文字最多 7 個字；省略時用一般或瞄準的預設）；`step(ctx)` 回傳手還沒碰到按鈕時在第幾步（0 或 1）；`during`（字串或 `ctx =>` 字串）是伸手途中每一格的大字提示，要講「現在該做什麼」；`gauge(ctx)` 是碰到之後進度條改顯示的量（安可的拍數、大力士的力氣）。`cue(ctx)` 決定手旁邊那塊大字指令（`#coach`，字表在 `CUES`），回傳空字串就用預設（按住／放開／點／往左右拖）；指令牌會擋到關卡重點時用 `cueDy`（vmin）上下移，或 `cueLeft: true` 改放左邊。`#hint` 每一格都在換，不給報讀器念；失手原因等非 `soft` 訊息會另外寫進 `#say`。玩家眼睛看著手，動作指令一定要在這裡看得到，角落只放狀態。`setHint` 的事件訊息至少留 1.6 秒才會被 `during` 換掉。失手兩次後，待機提示會直接顯示 `tip`。
 - 規則不直覺的關卡一定要寫 `steps` 與 `during`；玩家反映過「搞不懂怎麼玩」，提示要直說，不要打啞謎。
 - 節奏：`rest`（手平常停在按鈕上方幾 vmin，預設停在畫面上緣）、`holdTime`、`retractTime`、`readyLimit`（秒）；`patience: { drain, failCost, tiredCost, missDrain }`（預設 3／10／12／1.5）。
 - 關卡：`aim: true` 讓手改由玩家左右控制，沒對準時手只能伸到 86%，加上 `mirror: true` 則左右相反，加上 `auto: true` 則玩家不能拖動、由場景用 `ctx.steer(px)` 決定手的位置（夾娃娃機）；`bonus: { label, check(ctx) }` 是第三顆星的挑戰，在 `onPress` 之後判定。

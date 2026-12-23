@@ -4,6 +4,7 @@ PIN.register({
   music: { bpm: 132, root: 196, bass: [0, null, null, null, null, null, -5, null, null, null, null, null], lead: [null, null, 7, null, 4, null, null, null, 5, null, 2, null, 12, null, 11, null, 9, null, 7, null, null, null, null, null], wave: 'square' },
   title: '鴿子廣場',
   subtitle: '廣場上的鴿子，都在等那顆麵包被按下去。',
+  tip: '這關開始要瞄準：按住不放，左右拖到按鈕正上方',
   live: { who: '手', place: '鴿子廣場' },
   crowd: 'pigeon',
   at: 46,          // 場景錨點與按鈕中心的高度（%）
@@ -37,13 +38,13 @@ PIN.register({
     ready: ['咕！', '咕咕咕！'],
     cheer: ['咕咕咕咕！！', '（狂拍翅膀）'],
   },
-  init(c) { c.data.gig = 0; },
+  init(c) { Object.assign(c.data, { gig: 0, x: c.pick([-1, 1]) * 18, wob: 0 }); c.off.x = c.data.x * c.vmin(); },   // 不在正中央，才學得到拖動
   update(c, dt) {
     const d = c.data;
     if (c.p > .55 && c.state !== 'pressed') {
       const k = (c.p - .55) / .45;
       c.off.r = Math.sin(c.t * 28) * 9 * k;
-      c.off.x = Math.sin(c.t * 11) * 1.5 * c.vmin() * k;
+      d.wob = Math.sin(c.t * 11) * 1.5 * k;
       d.gig -= dt;
       if (d.gig <= 0) {
         d.gig = 1.6;
@@ -51,8 +52,9 @@ PIN.register({
         c.sfx.giggle();
       }
     } else {
-      c.off.r *= .8; c.off.x *= .8;
+      c.off.r *= .8; d.wob *= .8;
     }
+    c.off.x = (d.x + d.wob) * c.vmin();
   },
   onPress(c) {
     c.sfx.flap();

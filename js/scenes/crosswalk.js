@@ -4,7 +4,9 @@ PIN.register({
   music: { bpm: 112, root: 196, bass: [0, null, 7, null, 0, null, 7, null, -3, null, 4, null, -5, null, 2, null], lead: [12, null, null, 9, null, null, 7, null, null, 9, null, 4, null, null, 2, null], hat: true, amb: [350, .06] },
   title: '過馬路',
   subtitle: '大家在等綠燈。按鈕自己先走了。',
-  tip: '它很守規矩：紅燈會停下來',
+  steps: [['drag', '按住跟著它'], ['up', '紅燈碰到放開'], ['tap', '再點一下']],
+  during: c => !c.holding ? '' : c.aligned ? c.data.red ? '紅燈，它停了！繼續按住' : '跟住它，等紅燈' : c.btnX > c.armX ? '往右拖，跟上它' : '往左拖，跟上它',
+  tip: '綠燈時它會走，先跟著它。紅燈停下來的 3 秒內，放開再點',
   live: { who: '手', place: '一條斑馬線' },
   at: 48,          // 場景錨點與按鈕中心的高度（%）
   eye: [0, -14, 25],

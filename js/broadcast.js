@@ -24,6 +24,7 @@
   Live.mount = function (stage) {
     const box = document.createElement('div');
     box.id = 'live';
+    box.setAttribute('aria-hidden', 'true');
     box.className = 'hide';
     box.innerHTML = `
       <div class="lv-corners"><i></i><i></i><i></i><i></i></div>
@@ -45,6 +46,7 @@
   };
 
   Live.chatOff = false;
+  Live.replaying = () => !!play;
   Live.setChatOff = function (v) { Live.chatOff = v; if (v) clearChat(); };
   function clearChat() { queue = []; lanes = []; flood = false; els.chat.className = ''; els.chat.innerHTML = ''; }
   // 發一則彈幕。每一排的速度固定，前一則完全進場後才輪到下一則，所以不會疊在一起

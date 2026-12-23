@@ -9,10 +9,10 @@
     title: '三個杯子',
     subtitle: '夜市老闆說：猜中就讓你按。按鈕自己也有參加。',
     steps: [['look', '看它躲哪杯'], ['drag', '按住移過去'], ['tap', '放開再點']],
-    cue: c => c.state === 'ready' || c.data.mode === 'found' ? '' : c.data.mode !== 'pick' ? 'look' : c.holding ? 'drag' : '',
+    cue: c => c.state === 'ready' ? '' : c.data.mode === 'found' ? c.holding && !c.aligned ? c.btnX > c.armX ? 'right' : 'left' : '' : c.data.mode !== 'pick' ? 'look' : c.holding ? 'drag' : '',
     cueDy: -10,   // 指令牌不要擋住杯子
     step: c => c.data.mode === 'pick' || c.data.mode === 'found' ? 1 : 0,
-    during: c => !c.holding ? '' : c.data.mode === 'pick' ? '左右拖動，移到你猜的杯子' : c.data.mode === 'found' ? '找到了！繼續按住' : '還沒換完，先看清楚！',
+    during: c => !c.holding ? '' : c.data.mode === 'pick' ? '左右拖動，移到你猜的杯子' : c.data.mode === 'found' ? c.aligned ? '找到了！繼續按住' : c.btnX > c.armX ? '找到了！往右拖回來' : '找到了！往左拖回來' : '還沒換完，先看清楚！',
     tip: '先看清楚按鈕躲進哪一個杯子，換完位置再伸手',
     live: { who: '手', place: '夜市的猜杯子攤位' },
     bg: '#0f2530',
@@ -52,7 +52,7 @@
     secret: true,    // 播報和提示不能洩漏是哪一個
     holdTime: 1.7,
     hint: '先看清楚它躲在哪裡',
-    bonus: { label: '10 秒內找到它', check: c => c.t < 10 },
+    bonus: { label: '12 秒內找到它', check: c => c.t < 12 },
     chant: '按下去！',
     lines: {
       bored: ['我記得是左邊', '我也忘了', '（吃臭豆腐）', '老闆手好快', '要不要買一杯珍奶', '是中間啦'],
@@ -69,7 +69,7 @@
       d.x = [-1, 0, 1];                 // 每個杯子目前在哪（-1 左、0 中、1 右）
       d.y = [0, 0, 0]; d.up = [1, 1, 1];   // up：1 掀開、0 蓋住
       d.hit = 1;                        // 按鈕在第幾個杯子
-      d.mode = 'show'; d.left = 1; d.swaps = 5; d.sec = SWAP; d.over = 0; d.wait = 0; d.peek = 0; d.open = -1;
+      d.mode = 'show'; d.left = 1.8; d.swaps = 5; d.sec = SWAP; d.over = 0; d.wait = 0; d.peek = 0; d.open = -1;
       this.lay(c);
     },
     lay(c) {

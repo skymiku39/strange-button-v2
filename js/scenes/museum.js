@@ -43,7 +43,7 @@ PIN.register({
   chant: '（小聲）按！',
   lines: {
     bored: ['門票五百塊', '可以拍照嗎', '它剛剛動了', '紀念品店在哪', '（看說明牌）'],
-    hope: ['小心警報器', '再伸長一點', '不要嚇到它'],
+    hope: ['小心警報器', '伸一半就好', '不要嚇到它'],
     sad: ['啊～～～', '嚇到它了！', '你太急了啦'],
     tired: ['啊～～～', '它都過來了欸！'],
     ready: ['它碰到你了！', '（小聲）按！', '好可愛……'],
@@ -67,7 +67,7 @@ PIN.register({
           d.shy = Math.min(1, d.shy + dt * (c.p > .3 ? 1.5 : 0));
           c.speed = c.p < .3 ? 1 : c.p < .72 ? 1 - d.shy * .4 : 0;   // 再怎麼伸也碰不到
           if (d.shy === 1 && !d.hid) { d.hid = true; c.report('shy'); c.btnSay(c.pick(['不要過來', '（縮）', '我不在'])); }
-          if (c.p >= .6) c.setHint('怎麼伸都碰不到……放開看看？');
+          if (c.p >= .6) c.setHint('伸到這裡就好，放開手指');
         }
       } else if (c.p > .3) {         // 手停在半空：它慢慢放心，再慢慢靠近
         if (d.shy > 0) d.shy = Math.max(0, d.shy - dt * .9);

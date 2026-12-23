@@ -8,7 +8,7 @@
     title: '夾娃娃機',
     subtitle: '最後一枚十元硬幣。它戴上耳朵，假裝自己是娃娃。',
     steps: [['look', '等爪子到上方'], ['hold', '按住放下爪子'], ['tap', '放開再點']],
-    cue: c => c.state !== 'idle' || Math.abs(c.btnX - c.armX) < 6 * c.vmin() ? '' : 'wait',
+    cue: c => c.state !== 'idle' || Math.abs(Math.sin(c.data.ph + .25) * c.data.far - c.data.x) < 6 ? '' : 'wait',   // 提早 0.2 秒喊，留時間反應
     step: c => c.holding ? 1 : 0,
     during: c => c.holding ? '繼續按住，爪子放下去了' : '',
     tip: '爪子會自己左右移動。到它正上方時按住，爪子就會放下去',
@@ -81,7 +81,7 @@
     },
     update(c, dt) {
       const d = c.data, v = c.vmin();
-      if (c.state === 'idle') { d.ph += dt * 1.55; d.claw = Math.sin(d.ph) * d.far; }
+      if (c.state === 'idle') { d.ph += dt * 1.25; d.claw = Math.sin(d.ph) * d.far; }
       c.steer(d.claw * v);
       // 往爪子那邊跳一步
       if (d.hop > 0) { d.hop = Math.max(0, d.hop - dt * 2.2); d.x = d.to + (d.from - d.to) * d.hop; }

@@ -4,7 +4,7 @@
   const S = { muted: false, musicOff: false, pitch: 1 };
 
   S.init = function () {
-    if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+    if (ac) { if (ac.state !== 'running') ac.resume(); return;   /* iOS 來電後是 interrupted */ }
     try {
       ac = new (window.AudioContext || window.webkitAudioContext)();
       master = ac.createGain(); master.gain.value = S.muted ? 0 : .8; const comp = ac.createDynamicsCompressor(); master.connect(comp); comp.connect(ac.destination);   // 很多聲音疊在一起時不要爆音

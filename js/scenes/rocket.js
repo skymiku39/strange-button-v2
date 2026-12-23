@@ -40,6 +40,7 @@ PIN.register({
   holdTime: 2.6,
   retractTime: 9,
   hint: '按住伸筷子，太抖就放開',
+  cueLeft: true,   // 右邊是倒數
   chant: '發射！',
   lines: {
     bored: ['咖啡都冷了', '預算要爆了', '我們在等什麼？', '（假裝很忙）', '誰把滷蛋裝上去的', '用筷子是誰的主意', '我午餐少一顆蛋'],

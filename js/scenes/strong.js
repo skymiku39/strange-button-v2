@@ -38,7 +38,7 @@
     },
     readyLimit: 4,
     beat: true,     // 碰到按鈕後，群眾改由這裡喊
-    bonus: { label: '5 秒內壓倒它', check: c => c.data.took < 5 },
+    bonus: { label: '從第一下算起，5 秒內壓倒它', check: c => c.data.took < 5 },
     lines: {
       bored: ['我阿公按過，沒動', '爆米花都吃完了', '它一直在秀肌肉', '你有在健身嗎', '（按摩你的肩膀）'],
       hope: ['要比力氣了！', '深呼吸', '用全身的力量！'],

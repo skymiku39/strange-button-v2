@@ -9,9 +9,9 @@
     title: '老師說',
     subtitle: '今天的代課老師是一顆按鈕。全世界都是同學。',
     steps: [['hold', '按住不放'], ['up', '碰到就放開'], ['tap', '老師說才點']],
-    cue: c => c.state !== 'ready' ? '' : c.fails >= 2 && c.data.on && c.data.real ? 'tap' : 'listen',   // 哪句是真的要自己聽；失手兩次才直接講
+    cue: c => c.state !== 'ready' ? '' : c.fails >= 2 && c.data.on && c.data.real ? 'tap' : 'look',   // 哪句是真的要自己看；失手兩次才直接講
     cueDy: 27,   // 指令牌讓開老師說的那句話
-    tip: '手先停在按鈕上。它說「老師說，按！」才可以按，別的都不算',
+    tip: '手先停在按鈕上。字卡寫「老師說，按！」才可以點，別的都不算',
     live: { who: '手', place: '三年二班的教室' },
     at: 55,          // 場景錨點與按鈕中心的高度（%）
     eye: [4, -14, 25],
@@ -82,7 +82,7 @@
         }
       }
       c.off.y = d.on ? -Math.abs(Math.sin((c.t - d.at) * 9)) * Math.max(0, .5 - (c.t - d.at)) * 5 * c.vmin() : 0;
-      c.setHint(c.holding ? '放開，仔細聽老師說' : d.msgT > 0 ? d.msg : '聽到「老師說，按！」才點');
+      c.setHint(c.holding ? '放開，看老師的字卡' : d.msgT > 0 ? d.msg : '出現「老師說，按！」才點');
     },
     onTap(c) {
       const d = c.data;

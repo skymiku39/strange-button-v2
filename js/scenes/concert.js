@@ -1,6 +1,6 @@
 // 安可：按鈕會跳舞，要跟著拍子點它六下。點一下不算按完（onTap），第六下才真的按下去。
 (function () {
-  const BEAT = .7, WINDOW = .16, NEED = 6;
+  const BEAT = .7, WINDOW = .2, NEED = 6;
   PIN.register({
     id: 'concert',
     music: { root: 110, pad: [0, 7, 15], amb: [900, .04] }   /* 節奏由 update 照拍子打，才會跟光圈對準 */,
@@ -9,7 +9,8 @@
     steps: [['hold', '按住不放'], ['up', '碰到就放開'], ['tap', '跟拍點六下']],
     cue: c => c.state === 'ready' ? 'beat' : '',
     gauge: c => c.data.hits / NEED,
-    tip: '手停在按鈕上之後，光圈縮到按鈕邊緣的那一刻就點，連點六拍',
+    tip: '黃色光圈縮到貼住按鈕的那一刻點一下，一拍一下，點對六次',
+    patience: { failCost: 6 },
     live: { who: '手', place: '全球巡迴演唱會' },
     at: 49,          // 場景錨點與按鈕中心的高度（%）
     eye: [0, 4, 27],

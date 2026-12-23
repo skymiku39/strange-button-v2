@@ -4,6 +4,8 @@ PIN.register({
   music: { bpm: 92, root: 196, bass: [0, null, null, 7, null, null, 4, null, 2, null, null, 9, null, null, 5, null], lead: [16, null, 14, null, 12, null, 11, null, 9, null, 12, null, 11, null, 7, null], hat: true },
   title: '電梯關門',
   subtitle: '電梯裡的人都在等你按「關」。',
+  steps: [['drag', '按住追著它'], ['up', '碰到就放開'], ['tap', '再點一下']],
+  tip: '它會跳開兩三次。手指不要放開，跟著拖過去',
   live: { who: '手', place: '七樓電梯' },
   at: 40,          // 場景錨點與按鈕中心的高度（%）
   eye: [0, -10, 20],

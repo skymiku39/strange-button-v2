@@ -51,6 +51,7 @@
         + '<div class="pw-now">握手！</div>' + cam('selfie') + cam('cap');
     },
     waits: true,    // 本來就要停在按鈕上等，直播不催
+    beat: true,     // 握手時不要還喊「等一下」
     readyLimit: 7,
     cheer: false,   // 按下去沒有歡呼，由照片決定大家的反應
     bonus: { label: '握手的瞬間按下', check: c => c.data.hit },

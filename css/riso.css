@@ -59,7 +59,7 @@
 /* 兩側淡出，不和狀態列擠在一起；洗版時放開 */
 @media (min-aspect-ratio:3/4){.riso #danmu:not(.flood){-webkit-mask-image:linear-gradient(90deg,transparent 215px,#000 275px calc(100% - 275px),transparent calc(100% - 215px));mask-image:linear-gradient(90deg,transparent 215px,#000 275px calc(100% - 275px),transparent calc(100% - 215px))}}
 .riso #danmu span:nth-child(4n){color:var(--yellow)}
-.riso .lv-badge{border-radius:0;background:var(--red);color:var(--paper);font-weight:900}
+.riso .lv-badge{border-radius:0;background:#c43620;color:var(--paper);font-weight:900}
 .riso .lv-news{background:var(--paper);color:var(--ink)}
 .riso .lv-news b{background:var(--red);color:var(--paper);padding-right:30px;clip-path:polygon(0 0,100% 0,calc(100% - 16px) 100%,0 100%)}
 .riso .lv-react{top:80px;border-radius:0;background:var(--ink);color:var(--paper);padding:0 14px 0 0;overflow:hidden}
@@ -82,14 +82,19 @@
 .riso #card h1{font-size:clamp(44px,14vmin,116px);line-height:1.15;color:var(--yellow);text-shadow:.6vmin .6vmin 0 var(--red);letter-spacing:.04em}
 .riso #card p{color:var(--paper)}
 .riso #card .go{color:var(--yellow)}
-.riso .goals li span{color:#b79a5f}
+.riso .goals li span{color:#8a6d33}
 .riso .goals li.got span{color:var(--red)}
 .riso #result{border-radius:0;background:var(--paper);color:var(--ink);box-shadow:12px 12px 0 var(--ink);border-top:12px solid var(--red)}
 .riso #result .goals,.riso #resultBody p{color:var(--ink)}
 .riso .recap{border-radius:0;background:#f3e3c3}
 .riso .recap ul{color:var(--ink)}
-.riso .recap small,.riso .recap .press,.riso #resultBody .best{color:var(--red)}
-.riso .stars span{color:#e2cfa6}
+.riso .recap time{color:#5a5443}
+/* 結算卡比畫面高時，按鈕固定在下緣 */
+.riso #resultBtns{position:sticky;bottom:-14px;padding:8px 0 14px;margin-bottom:-14px;background:var(--paper)}
+#paper p{color:var(--paper);font-weight:700;display:none}
+@media (pointer:coarse){#paper p{display:block}}
+.riso .recap small,.riso .recap .press,.riso #resultBody .best,.riso .lv:not(.locked) small{color:#b5301d}
+.riso .stars span{color:#8a6d33}
 .riso .stars span.on{color:var(--yellow)}
 .riso #resultBtns button,.riso .menu button,.riso .menu a{border-radius:0;background:#ecd3a4;color:var(--ink)}
 .riso #resultBtns button.primary,.riso .menu .primary{background:var(--red);color:var(--paper)}
@@ -122,7 +127,7 @@
 .riso .thumb{background:#ecd3a4;border-radius:50%;padding:7px}
 .riso .lv small{color:var(--red);font-weight:900}
 .riso .lv b{font-weight:900}
-.riso .lvstars i{color:#dcc592}
+.riso .lvstars i{color:#8a6d33}
 .riso .lvstars i.on{color:var(--red)}
 .riso .lv.locked{background:var(--sea);color:#a9c4bf}
 .riso .lv.locked small{color:#a9c4bf}
@@ -151,7 +156,7 @@
 .riso #ending p{color:var(--paper);font-weight:700}
 .riso #ending small{color:var(--paper);background:var(--red);padding:5px 14px;font-weight:900}
 .riso #curtain i{background:var(--ink);box-shadow:0 0 0 1.2vmin var(--red)}
-.riso button:focus-visible{outline-color:var(--yellow)}
+.riso button:focus-visible,.riso a:focus-visible{outline:3px solid var(--ink);outline-offset:0;box-shadow:0 0 0 6px var(--paper)}
 
 .art-pic{height:min(20vmin,120px);width:auto;margin:0 auto 8px}
 @media (max-aspect-ratio:3/4){.riso .lv-react{max-width:48vw}.riso .lv-react p{font-size:13px}.riso #result{max-width:calc(100vw - 36px);box-shadow:8px 8px 0 var(--ink)}}
@@ -178,6 +183,7 @@
 .riso #card .steps li{flex-direction:column;padding:10px 6px 12px;font-size:clamp(15px,2.8vmin,20px)}
 .riso #card .steps .icon{width:64px;height:64px}
 .riso #card .steps b{display:block;background:var(--red);color:var(--paper);width:1.6em;line-height:1.6em}
+.skip{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);z-index:30;pointer-events:none;background:var(--paper);color:var(--ink);border:3px solid var(--ink);padding:4px 14px;font-weight:900}
 /* 手旁邊的大字指令 */
 #coach{position:absolute;left:0;top:0;z-index:15;pointer-events:none;visibility:hidden}
 #coach.show{visibility:visible}
@@ -188,7 +194,7 @@
 #coach u{display:block;height:100%;background:var(--red);transform:scaleX(0);transform-origin:0 0}
 #coach.c-up div{background:var(--teal);color:var(--paper)}
 #coach.c-tap div,#coach.c-mash div,#coach.c-beat div{background:var(--red);color:var(--paper)}
-#coach.c-wait div,#coach.c-look div,#coach.c-listen div{background:var(--paper)}
+#coach.c-wait div,#coach.c-look div{background:var(--paper)}
 #coach.c-tap .icon,#coach.c-mash .icon,#coach.c-up .icon{animation:nudge .3s ease-in-out infinite alternate}
 @keyframes cuein{0%{transform:scale(1.35)}100%{transform:none}}
 @media (max-aspect-ratio:3/4){
@@ -218,8 +224,9 @@
   .riso #resultBody>.stars{line-height:1.1;margin-top:4px}
   .riso #resultBody .clipnew{width:auto;margin-top:4px}
   .riso #resultBody .goals{display:flex;flex-flow:row wrap;justify-content:center;gap:0 12px;width:auto;margin-top:6px;font-size:12px;line-height:1.5}
-  .riso #resultBtns{position:sticky;bottom:-14px;margin-top:4px;padding:6px 0 14px;margin-bottom:-14px;background:var(--paper)}
+  .riso #resultBtns{margin-top:4px;padding-top:6px}
   .riso .lv-replay{width:190px}
   .riso #ending{gap:6px;padding:10px 20px}
   .riso #ending .ed-row{gap:8px;margin:2px 0;max-width:92vw}
 }
+@media (max-width:340px){.riso #pat{width:27vw}.riso .lv-react{top:92px}}

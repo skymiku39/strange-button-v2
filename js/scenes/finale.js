@@ -29,6 +29,9 @@ PIN.register({
   music: { bpm: 52, root: 220, lead: [0, null, 7, null, 12, null, null, null, -4, null, 3, null, 8, null, null, null, -5, null, 2, null, 7, null, null, null, null, null, null, null, null, null, null, null] },
   title: '只剩它',
   subtitle: '它不躲了。',
+  cue: c => c.data.i < c.data.story.length ? 'wait' : '',   // 想提早按還是可以
+  hint: '它有話想說，聽完再按',
+  tip: '不用急，這一關耐心不會因為等待下降',
   live: { who: '手', place: '一片空白' },
   at: 50,          // 場景錨點與按鈕中心的高度（%）
   eye: [4, -5, 34],
@@ -39,7 +42,7 @@ PIN.register({
   },
   quiet: true,
   holdTime: 3.2,
-  readyLimit: 8,
+  readyLimit: 40,   // 話要說二十幾秒，手可以先停在上面聽
   patience: { drain: 0 },
   bonus: { label: '聽它把話說完', check: c => c.data.i >= c.data.story.length },
   lines: { sad: ['…', '沒關係'], tired: ['…'], cheer: ['……', '謝謝', '晚安', '回家吧'] },

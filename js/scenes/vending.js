@@ -5,11 +5,12 @@ PIN.register({
   music: { bpm: 116, root: 220, bass: [0, null, null, 0, -5, null, null, -5, -2, null, null, -2, -7, null, -5, null], lead: [null, 7, null, null, 10, null, 7, null, null, 5, null, null, 9, null, 5, null], hat: true, amb: [110, .3] },
   title: '自動販賣機',
   subtitle: '五顆按鈕，有一顆不是飲料。',
-  steps: [['drag', '按住選一顆'], ['up', '碰到就放開'], ['tap', '再點一下']],
-  cue: c => c.holding ? 'drag' : '',
+  steps: [['look', '看誰在偷看'], ['drag', '按住拖過去'], ['tap', '放開再點']],
+  step: c => c.holding ? 1 : 0,
+  cue: c => c.holding ? 'drag' : c.state === 'idle' && !c.data.seen ? 'look' : '',   // 還沒偷看之前先別急著按
   cueDy: -15,   // 指令牌不要擋住飲料
-  during: '左右拖動，找會偷看你的那顆',
-  tip: '左右拖動選一顆。它裝得很像，但是忍不住會偷看你',
+  during: '拖到剛剛偷看你的那顆',
+  tip: '先別伸手。有一顆會偷看你，看到了再按住拖過去',
   live: { who: '手', place: '一台自動販賣機' },
   at: 51,          // 場景錨點與按鈕中心的高度（%）
   eye: [0, 0, 24],
@@ -30,7 +31,7 @@ PIN.register({
   aim: true,
   secret: true,   // 直播與提示不能洩漏它在哪一邊
   holdTime: 1.8,
-  hint: '按住伸手，左右拖動選一顆',
+  hint: '先別按，看哪一顆在偷看你',
   patience: { missDrain: 0 },
   bonus: { label: '15 秒內找到它', check: c => c.t < 15 },
   chant: '就是它！',
@@ -46,7 +47,7 @@ PIN.register({
     const d = c.data;
     d.drinks = c.L.shuffle(['紅茶', '綠茶', '可樂', '咖啡', '汽水', '豆漿', '果汁'], Math.random).slice(0, 5);
     d.slot = c.pick([0, 1, 3, 4]);
-    d.over = 0; d.peek = 0; d.next = 2.2; d.swap = false;
+    d.over = 0; d.peek = 0; d.next = 1.2; d.swap = false; d.seen = false;
     c.$('.vd-cans').innerHTML = d.drinks.map((n, i) => {
       const A = window.Art, C = A.C, f = [C.red, C.teal, C.yellow, C.paper, C.wood][i];
       return '<span>' + A.put([0, 0, 80, 120], A.shaded(A.rrect(12, 8, 56, 104, 8), f, 46) + A.box(16, 2, 48, 9, C.sand, 3) + A.box(12, 42, 56, 34, i === 3 ? C.yellow : C.paper) + A.text(40, 67, 24, n[0])) + '</span>';
@@ -64,7 +65,7 @@ PIN.register({
     c.off.x = (d.slot - 2) * gap;
     if (c.state === 'pressed' || !c.playing) return;
     if (d.swap && c.state === 'idle') {
-      d.swap = false;
+      d.swap = d.seen = false;
       const old = d.slot;
       do { d.slot = c.rnd(0, 5) | 0; } while (d.slot === old);
       this.lay(c);
@@ -75,7 +76,7 @@ PIN.register({
     const btn = c.$('#btn');
     const near = Math.abs(c.armX - c.btnX) < gap * .6 && c.p > .3;
     if (d.peek > 0) { d.peek -= dt; if (near) d.peek = 0; }
-    else if ((d.next -= dt) <= 0 && !near) { d.peek = .8; d.next = c.rnd(1.8, 3.2); }
+    else if ((d.next -= dt) <= 0 && !near) { d.peek = .8; d.seen = true; d.next = c.rnd(1.8, 3.2); }
     btn.classList.toggle('peek', d.peek > 0 || c.state === 'ready');
     // 停在真的飲料鈕上太久，就會按下去
     let hit = -1;
@@ -83,7 +84,7 @@ PIN.register({
       for (let i = 0; i < 5; i++) if (i !== d.slot && c.L.aligned(c.armX, c.btnX + (i - d.slot) * gap, c.btnW, .4)) hit = i;
     }
     d.over = hit >= 0 ? d.over + dt : 0;
-    if (d.over > .45) {
+    if (d.over > .8) {
       d.over = 0; d.swap = true;
       const b = c.$('.vd-row').children[hit];
       b.classList.add('hit');
