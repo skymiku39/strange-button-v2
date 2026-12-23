@@ -1,0 +1,173 @@
+/* 復古印刷畫風：顏色、形狀、底紋。版面與動作在 style.css。顏色與 js/art.js 的 C 一致。
+   前面的 .riso（在 #stage 上）是為了壓過 style.css 與各關注入的樣式 */
+.riso{--paper:#fff6e2;--red:#e8462f;--yellow:#f2b632;--teal:#2f8f83;--sea:#1f4e5f;--ink:#17323d;color:var(--ink);background:var(--ink)}
+.riso::after{content:"";position:absolute;inset:0;z-index:34;pointer-events:none;background:var(--art-grain);opacity:.3}
+.riso img{display:block;-webkit-user-drag:none}
+
+.flip{position:absolute;inset:0}
+.riso #count{white-space:nowrap}
+.riso #count:empty{display:none}
+/* Art.put 的圖用座標擺，不能被瀏覽器縮小 */
+.at{position:absolute;left:50%;width:0;height:0}
+.riso .at img,.riso .btn-art img,.riso .tip img{position:absolute;max-width:none}
+.riso .art-rays{position:absolute;left:-115vmax;top:-115vmax;width:230vmax;height:230vmax;max-width:none;animation:artspin 160s linear infinite}
+@keyframes artspin{to{transform:rotate(1turn)}}
+.riso .art-sun{position:absolute;left:-30vmin;top:-32vmin;width:60vmin;height:60vmin;max-width:none}
+.riso .art-stand{left:-21.25vmin;top:2.1vmin;width:42.5vmin;height:70vmin}
+.riso .art-drape{left:-50vw;top:-46vh;width:min(33vmin,27vw);height:calc(100vh - 80px)}
+.riso .art-drape.r{left:auto;right:-50vw;transform:scaleX(-1)}
+
+/* 群眾 */
+.art-face .m,.art-face .happy,.art-face .tears,.art-face .lid{display:none}
+[data-mood=idle] .m.idle,[data-mood=bored] .m.bored,[data-mood=hope] .m.hope,[data-mood=ready] .m.ready,[data-mood=sad] .m.sad,[data-mood=cheer] .m.cheer{display:inline}
+[data-mood=bored] .lid{display:inline}
+[data-mood=sad] .tears{display:inline}
+[data-mood=cheer].glad .eyes{display:none}
+[data-mood=cheer].glad .happy{display:inline}
+.art-face .eyes{animation:artblink 5s var(--d) infinite}
+[data-mood=ready] .eyes{animation:none;transform:scale(1.18)}
+@keyframes artblink{0%,95%,100%{transform:none}97.5%{transform:scaleY(.08)}}
+.art-face .brow{transition:transform .2s;transform-box:fill-box;transform-origin:center}
+[data-mood=hope] .brow,[data-mood=ready] .brow,[data-mood=cheer] .brow{transform:translateY(-6px)}
+[data-mood=sad] .b0{transform:rotate(-24deg)}
+[data-mood=sad] .b1{transform:rotate(24deg)}
+[data-mood=bored] .b0{transform:translateY(4px) rotate(8deg)}
+[data-mood=bored] .b1{transform:translateY(4px) rotate(-8deg)}
+
+/* 越靠近越暗：用網點，不用漸層 */
+.riso #tension{z-index:2;background:var(--art-dots);-webkit-mask-image:radial-gradient(ellipse at 50% 46%,transparent 34%,#000 92%);mask-image:radial-gradient(ellipse at 50% 46%,transparent 34%,#000 92%)}
+.riso .wave{border-color:var(--paper)}
+.paper{width:3vmin;height:1.8vmin}
+.paper:nth-child(3n){width:2.2vmin;height:2.2vmin;border-radius:50%}
+.spark.paper{animation-name:paper;animation-duration:2.2s}
+@keyframes paper{0%{opacity:0;transform:translateY(-8vmin) rotate(0)}10%{opacity:1}85%{opacity:1}100%{opacity:0;transform:translateY(34vmin) rotate(560deg)}}
+
+/* 上方的介面 */
+.riso #hint,.riso #count{background:var(--paper);color:var(--ink);border-radius:0;font-weight:900}
+.riso #mute,.riso #pauseBtn{background:var(--ink);color:var(--paper);border-radius:0}
+.riso #pat{color:var(--ink);background:var(--paper);text-shadow:none;font-weight:900;padding:6px 10px 9px;box-sizing:content-box;width:min(210px,34vw)}
+/* 耐心畫成電池，快沒電就閃 */
+.riso #pat .bar{position:relative;height:16px;padding:2px;box-sizing:border-box;border-radius:0;background:none;border:3px solid var(--ink);box-shadow:none;overflow:visible;margin-right:5px}
+.riso #pat .bar::after{content:"";position:absolute;right:-8px;top:1px;bottom:1px;width:5px;background:var(--ink)}
+.riso #pat .fill{border-radius:0;background:var(--teal)}
+.riso #pat.low .fill{background:var(--red)}
+.riso .lv-corners i{border-color:var(--paper)}
+.riso .tally .lv-corners i{border-color:var(--red)}
+.riso .lv-rec{background:var(--ink);color:var(--paper)}
+.riso .lv-rec i{background:var(--red)}
+.riso #danmu span{color:var(--paper);-webkit-text-stroke:5px var(--ink);paint-order:stroke fill}
+/* 兩側淡出，不和狀態列擠在一起；洗版時放開 */
+@media (min-aspect-ratio:3/4){.riso #danmu:not(.flood){-webkit-mask-image:linear-gradient(90deg,transparent 215px,#000 275px calc(100% - 275px),transparent calc(100% - 215px));mask-image:linear-gradient(90deg,transparent 215px,#000 275px calc(100% - 275px),transparent calc(100% - 215px))}}
+.riso #danmu span:nth-child(4n){color:var(--yellow)}
+.riso .lv-badge{border-radius:0;background:var(--red);color:var(--paper);font-weight:900}
+.riso .lv-news{background:var(--paper);color:var(--ink)}
+.riso .lv-news b{background:var(--red);color:var(--paper);padding-right:30px;clip-path:polygon(0 0,100% 0,calc(100% - 16px) 100%,0 100%)}
+.riso .lv-react{top:126px;border-radius:0;background:var(--ink);color:var(--paper);padding:0 14px 0 0;overflow:hidden}
+.riso .lv-react span{position:relative;width:54px;height:54px;background:var(--yellow);overflow:hidden;flex:none}
+.riso .lv-react span>*{position:absolute;left:-8%;top:2%;width:116%;height:auto;aspect-ratio:148/222}
+.riso .lv-react .art-face .m.hope{display:inline}
+.riso .lv-replay{border-radius:0;border-color:var(--paper);box-shadow:8px 8px 0 rgba(23,50,61,.35)}
+.riso .lv-tag{background:var(--ink);color:var(--yellow)}
+.riso .lv-mark{border-radius:0;background:var(--yellow);color:var(--ink)}
+.riso .bubble{border-radius:0;background:var(--paper);color:var(--ink);font-weight:900;box-shadow:4px 4px 0 rgba(23,50,61,.3)}
+.riso .bubble::after{border-top-color:var(--paper)}
+.riso .bubble.btn-say{background:var(--yellow)}
+.riso .bubble.btn-say::after{border-top-color:var(--yellow)}
+
+/* 標題卡與結算：海報 */
+.riso #card{background:rgba(23,50,61,.93);color:var(--paper)}
+.riso #card::before{content:"";position:absolute;inset:0;background:var(--art-dots);opacity:.6;-webkit-mask-image:linear-gradient(transparent 45%,#000);mask-image:linear-gradient(transparent 45%,#000)}
+.riso #card>*{position:relative}
+.riso #card small{background:var(--red);color:var(--paper);padding:5px 14px;font-weight:900}
+.riso #card h1{font-size:clamp(44px,14vmin,116px);line-height:1.15;color:var(--yellow);text-shadow:.6vmin .6vmin 0 var(--red);letter-spacing:.04em}
+.riso #card p{color:var(--paper)}
+.riso #card .go{color:var(--yellow)}
+.riso .goals li span{color:#b79a5f}
+.riso .goals li.got span{color:var(--red)}
+.riso #result{border-radius:0;background:var(--paper);color:var(--ink);box-shadow:12px 12px 0 var(--ink);border-top:12px solid var(--red)}
+.riso #result .goals,.riso #resultBody p{color:var(--ink)}
+.riso .recap{border-radius:0;background:#f3e3c3}
+.riso .recap ul{color:var(--ink)}
+.riso .recap small,.riso .recap .press,.riso #resultBody .best{color:var(--red)}
+.riso .stars span{color:#e2cfa6}
+.riso .stars span.on{color:var(--yellow)}
+.riso #resultBtns button,.riso .menu button,.riso .menu a{border-radius:0;background:#ecd3a4;color:var(--ink)}
+.riso #resultBtns button.primary,.riso .menu .primary{background:var(--red);color:var(--paper)}
+.riso #pause{background:rgba(23,50,61,.93);color:var(--paper)}
+.riso #pause p{color:var(--paper)}
+
+/* 開頭、選關、結尾 */
+.riso #title{background:#f3e3c3;overflow:hidden;padding-bottom:min(25vh,42vw)}
+.riso #title>*{position:relative}
+.riso #title>*:not(.ti-mid):not(.ti-crowd){z-index:1}
+.riso #title .ti-crowd{position:absolute}
+.riso #title h1{color:var(--ink);letter-spacing:.03em;text-shadow:.4vmin .4vmin 0 var(--paper),.9vmin .9vmin 0 var(--red)}
+.riso #title p{color:var(--ink);background:var(--paper);padding:10px 20px;font-weight:700;box-shadow:6px 6px 0 var(--ink)}
+.riso #title .go{color:var(--paper);background:var(--red);padding:8px 22px;font-weight:900}
+/* 手機橫拿：標題併成一行，按鈕的臉才不會被說明牌蓋住 */
+@media (max-height:480px) and (min-aspect-ratio:4/3){
+  .riso #title{gap:8px;padding-top:10px;padding-bottom:20vh}
+  .riso #title h1 br,.riso .ti-badge{display:none}
+  .riso #title .ti-mid{flex:none;width:24vmin;height:21vmin}
+  .riso #title p{line-height:1.45;padding:6px 18px}
+  .riso #title .go{padding:5px 20px}
+}
+.riso .ti-badge{border-radius:0;background:var(--ink);color:var(--yellow);font-weight:900}
+.riso #select{background:var(--teal);color:var(--paper)}
+.riso #select::before,.riso #ending::before{content:"";position:fixed;inset:0;background:var(--art-dots);opacity:.55;-webkit-mask-image:linear-gradient(transparent 35%,#000);mask-image:linear-gradient(transparent 35%,#000)}
+.riso #select>*,.riso #ending>*{position:relative}
+.riso #selectTotal{color:var(--ink);background:var(--yellow);padding:3px 14px;font-weight:900}
+.riso .lv{border-radius:0;background:var(--paper);color:var(--ink);box-shadow:6px 6px 0 var(--ink);padding:10px 8px}
+.riso .lv:active{transform:translate(3px,3px);box-shadow:3px 3px 0 var(--ink)}
+.riso .thumb{background:#ecd3a4;border-radius:50%;padding:7px}
+.riso .lv small{color:var(--red);font-weight:900}
+.riso .lv b{font-weight:900}
+.riso .lvstars i{color:#dcc592}
+.riso .lvstars i.on{color:var(--red)}
+.riso .lv.locked{background:var(--sea);color:#a9c4bf}
+.riso .lv.locked small{color:#a9c4bf}
+.riso .lv.locked .lvstars i{color:var(--ink)}
+.riso #selectMenu button:disabled{background:var(--sea);color:#a9c4bf}
+.riso #card .twist{background:var(--yellow);color:var(--ink);font-size:15px}
+.riso #card .twist b{font-size:20px}
+.riso .get-paper{border:0;border-radius:0;font:inherit;font-size:13px;font-weight:900;background:var(--ink);color:var(--paper);cursor:pointer}
+.riso #paper{background:rgba(23,50,61,.93)}
+.riso #paper img{box-shadow:10px 10px 0 var(--red)}
+.riso #album{background:var(--yellow);color:var(--ink)}
+.riso #album p{font-weight:700}
+.riso .clip{background:var(--paper);box-shadow:4px 4px 0 var(--ink)}
+.riso .clip small{color:var(--red);font-weight:900;border-color:var(--ink)}
+.riso .clip span{color:#6b5a33}
+.riso .clip:not(.no):nth-child(3n){transform:rotate(-1.2deg)}
+.riso .clip:not(.no):nth-child(4n+1){transform:rotate(1deg)}
+.riso .clip.no{background:#d99a24;box-shadow:none}
+.riso .clip.no small,.riso .clip.no span{color:var(--ink);border-color:rgba(23,50,61,.4)}
+.riso .score{font-weight:900;font-size:22px;margin:6px 0}
+.riso .score small{display:block;font-size:13px;color:var(--red)}
+.riso .score strong{font-size:64px;line-height:1.05;color:var(--red)}
+.riso #resultBody .clipnew{width:fit-content;margin:6px auto 0;padding:3px 12px;background:var(--yellow);font-weight:900;font-size:13px}
+.riso #ending{background:var(--sea);color:var(--paper)}
+.riso #ending h2{color:var(--yellow);text-shadow:.6vmin .6vmin 0 var(--red)}
+.riso #ending p{color:var(--paper);font-weight:700}
+.riso #ending small{color:var(--paper);background:var(--red);padding:5px 14px;font-weight:900}
+.riso #curtain i{background:var(--ink);box-shadow:0 0 0 1.2vmin var(--red)}
+.riso button:focus-visible{outline-color:var(--yellow)}
+
+.art-pic{height:min(20vmin,120px);width:auto;margin:0 auto 8px}
+@media (max-aspect-ratio:3/4){.riso .lv-react{max-width:48vw}.riso .lv-react p{font-size:13px}.riso #hint{font-size:12px;padding:8px 10px}.riso #result{max-width:calc(100vw - 36px);box-shadow:8px 8px 0 var(--ink)}}
+@media (prefers-reduced-motion:reduce){.art-rays,.art-face .eyes{animation:none!important}}
+/* 手機橫拿：結算卡左邊放頭條、右邊放成績，按鈕不用捲就按得到 */
+@media (max-height:480px) and (min-aspect-ratio:4/3){
+  .riso #result{width:min(92vw,760px);padding:14px 20px;border-top-width:8px}
+  .riso #resultBody{display:flow-root}
+  .riso #resultBody .recap{float:left;width:47%;margin:0}
+  .riso #resultBody>*:not(.recap){margin-left:51%}
+  .riso #resultBody>.art-pic{width:44px;height:44px;margin:0 0 0 calc(75.5% - 22px)}
+  .riso #resultBody>.stars{line-height:1.1;margin-top:4px}
+  .riso #resultBody .clipnew{width:auto;margin-top:4px}
+  .riso #resultBody .goals{display:flex;flex-flow:row wrap;justify-content:center;gap:0 12px;width:auto;margin-top:6px;font-size:12px;line-height:1.5}
+  .riso #resultBtns{position:sticky;bottom:-14px;margin-top:4px;padding:6px 0 14px;margin-bottom:-14px;background:var(--paper)}
+  .riso .lv-replay{width:190px}
+  .riso #ending{gap:6px;padding:10px 20px}
+  .riso #ending .ed-row{gap:8px;margin:2px 0;max-width:92vw}
+}

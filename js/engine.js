@@ -1,6 +1,6 @@
 // 遊戲引擎：手、群眾、對話泡泡、關卡流程（標題 → 選關 → 關卡 → 結算）。場景本身寫在 js/scenes/。
 (function () {
-  const L = window.Logic, Sfx = window.Sfx, Live = window.Live, C = window.Commentary;
+  const L = window.Logic, Sfx = window.Sfx, Live = window.Live, C = window.Commentary, Art = window.Art;
   const PIN = window.PIN = { scenes: {}, order: [] };
   const SAVE_KEY = 'strange-button-v2-progress', SET_KEY = 'strange-button-v2-settings';
   const THEME = { bpm: 84, root: 220, bass: [0, null, null, null, -5, null, null, null, -3, null, null, null, -7, null, -5, null], lead: [null, 7, null, 12, null, 11, null, 7, null, 9, null, 12, null, 5, 7, null] };
@@ -17,14 +17,6 @@
     }
   };
 
-  const DEFAULT_FACES = {
-    idle:  ['😐', '🙂', '😶', '🤨', '😑'],
-    bored: ['😩', '🥱', '😒', '😮‍💨', '🙄'],
-    hope:  ['😮', '👀', '😯', '😳'],
-    ready: ['🤩', '😆', '😲', '😍', '😤'],
-    sad:   ['😫', '😭', '😩', '😞', '😖'],
-    cheer: ['🥳', '😂', '🤯', '😍', '🤪'],
-  };
   const DEFAULT_LINES = {
     bored: ['唉～', '還要等多久…', '快點嘛～', '呼——', '到底按不按啦', '（嘆氣）'],
     angry: ['再不按我要走了！', '我數到三喔', '…（瞪）', '你是不是不會按？'],
@@ -43,41 +35,44 @@
   const $ = s => document.querySelector(s);
 
   let els, scene = null, reach = L.createReach();
-  let phase = 'title';            // title | select | intro | play | paused | result | over | ending | transition
+  let phase = 'title';            // title | select | album | intro | play | paused | result | over | ending | transition
   let holding = false, sceneT = 0, chatterT = 1, sadUntil = 0, mood = '';
   let fails = 0, patience = 100, capped = false, aimX = 0, lastPX = null, onTarget = true;
   let recT = 0, missed = false, missT = -9, dithered = false, idleMark = 0, turns = 0, lastDir = 0, lastAim = 0; // 給直播用
   let resultReadyAt = 0, cardTimer = 0, resultTimer = 0, skipResult = null, last = performance.now();
   let geo = { cx: 0, cy: 0, btnH: 0, btnW: 0, hs: 0, eyeDy: 0, eyeR: 0 };
   let armX = 0, armH = 0, jit = 0, speedMul = 1;
-  let progress = { stars: {} };
+  let progress = L.loadProgress(null);
+  let prevOffX = 0, away = false;
+  let twistDark = null;           // 加班突發狀況「跳電」的黑幕
+  let run = null;                 // 加班直播：{ deck, n（按了幾顆）, patience }，一般關卡是 null
   const keys = { left: false, right: false };
   const off = { x: 0, y: 0, s: 1, r: 0 };
   const people = [];
 
   const lines = k => (scene && scene.lines && scene.lines[k]) || DEFAULT_LINES[k];
-  const faces = m => (scene && scene.crowd && scene.crowd.faces && scene.crowd.faces[m]) || DEFAULT_FACES[m];
   const vmin = () => Math.min(innerWidth, innerHeight) / 100;
   const levelNo = id => PIN.order.indexOf(id) + 1;
 
   function loadSave() {
-    try { progress = L.loadProgress(localStorage.getItem(SAVE_KEY)); } catch (e) { progress = { stars: {} }; }
+    try { progress = L.loadProgress(localStorage.getItem(SAVE_KEY)); } catch (e) { progress = L.loadProgress(null); }
   }
   function writeSave() {
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(progress)); } catch (e) { /* 無痕模式之類，存不了就算了 */ }
   }
 
   function loadSettings() {
-    try { const o = JSON.parse(localStorage.getItem(SET_KEY)) || {}; Sfx.muted = !!o.muted; Sfx.musicOff = !!o.musicOff; } catch (e) { /* 用預設值 */ }
+    try { const o = JSON.parse(localStorage.getItem(SET_KEY)) || {}; Sfx.muted = !!o.muted; Sfx.musicOff = !!o.musicOff; Live.chatOff = !!o.chatOff; } catch (e) { /* 用預設值 */ }
   }
   function saveSettings() {
-    try { localStorage.setItem(SET_KEY, JSON.stringify({ muted: Sfx.muted, musicOff: Sfx.musicOff })); } catch (e) { /* 存不了就算了 */ }
+    try { localStorage.setItem(SET_KEY, JSON.stringify({ muted: Sfx.muted, musicOff: Sfx.musicOff, chatOff: Live.chatOff })); } catch (e) { /* 存不了就算了 */ }
     showSettings();
   }
   function showSettings() {
-    els.mute.textContent = Sfx.muted ? '🔇' : '🔊';
+    els.mute.innerHTML = `<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path fill="none" d="${Sfx.muted ? 'M17 9l5 6M22 9l-5 6' : 'M17 9q2.5 3 0 6M20 6.5q4.5 5.5 0 11'}"/></svg>`;
     els.pause.querySelector('[data-p=music]').textContent = '配樂：' + (Sfx.musicOff ? '關' : '開');
     els.pause.querySelector('[data-p=sound]').textContent = '聲音：' + (Sfx.muted ? '關' : '開');
+    els.pause.querySelector('[data-p=chat]').textContent = '彈幕：' + (Live.chatOff ? '關' : '開');
   }
 
   /* ---------- 對話泡泡 ---------- */
@@ -86,10 +81,10 @@
     const b = document.createElement('div');
     b.className = 'bubble' + (cls ? ' ' + cls : '');
     b.textContent = text;
-    const w = els.stage.clientWidth;
-    b.style.left = Math.min(w - 50, Math.max(50, x)) + 'px';
     b.style.top = Math.max(30, y) + 'px';
     els.stage.appendChild(b);
+    const w = els.stage.clientWidth, half = b.offsetWidth / 2 + 8;   // 整個泡泡都要留在畫面裡
+    b.style.left = Math.min(w - half, Math.max(half, x)) + 'px';
     setTimeout(() => b.remove(), 1700);
   }
   function bubbleEl(el, text, cls) {
@@ -114,18 +109,17 @@
     bubbleAt(geo.cx + off.x, geo.cy + off.y - geo.btnH * off.s / 2 - 10, text, 'btn-say');
   }
   function toolSay(text) {
-    bubbleAt(armX + geo.hs * .9, armH - geo.hs * .5, text, 'tool-say');
+    bubbleAt(armX + geo.hs * .6, armH - geo.hs * .4, text, 'tool-say');
   }
-  function burst(emojis, n) {
+  function burst(n) {
     const w = els.stage.clientWidth, h = els.stage.clientHeight;
     for (let i = 0; i < n; i++) {
       const e = document.createElement('div');
-      e.className = 'spark';
-      e.textContent = pick(emojis);
+      e.className = 'spark paper';
+      e.style.background = pick([Art.C.red, Art.C.yellow, Art.C.teal, Art.C.paper, Art.C.ink]);
       e.style.left = rnd(.05, .95) * w + 'px';
       e.style.top = rnd(.08, .6) * h + 'px';
       e.style.animationDelay = rnd(0, .6) + 's';
-      e.style.fontSize = rnd(4, 9) + 'vmin';
       els.stage.appendChild(e);
       setTimeout(() => e.remove(), 2400);
     }
@@ -143,31 +137,37 @@
 
   /* ---------- 群眾 ---------- */
   function buildCrowd() {
-    els.crowd.innerHTML = ''; people.length = 0;
-    const W = els.stage.clientWidth;
-    const c = (scene && scene.crowd) || {};
-    const rows = [{ b: 84, s: .72, dim: .55 }, { b: 42, s: .9, dim: .78 }, { b: -4, s: 1.1, dim: 1 }];
-    rows.forEach((row, ri) => {
-      const n = Math.max(4, Math.ceil(W / (64 * row.s)));
-      for (let i = 0; i < n; i++) {
-        const el = document.createElement('div');
-        el.className = 'p' + (c.body === false ? ' nobody' : '');
-        const x = (i + .5 + (ri % 2 ? .5 : 0)) / n * 100 + (Math.random() - .5) * 4;
-        const hue = c.hues ? pick(c.hues) : Math.random() * 360 | 0;
-        el.style.cssText = `left:${x}%;bottom:${row.b + Math.random() * 8}px;--s:${row.s};--c:hsl(${hue} ${c.sat || 45}% ${c.light || 45}%);z-index:${ri};filter:brightness(${row.dim})`;
-        el.innerHTML = `<div class="in" style="--d:${(1.6 + Math.random() * 1.4).toFixed(2)}s;--dl:-${(Math.random() * 2).toFixed(2)}s"><div class="face"></div><div class="body"></div></div>`;
-        els.crowd.appendChild(el);
-        const pp = { el, face: el.querySelector('.face'), row: ri, data: {} };
-        people.push(pp);
-        if (scene && scene.setupPerson) scene.setupPerson(pp, ctx);
-      }
+    people.length = 0;
+    fillCrowd(els.crowd, scene && scene.crowd, el => {
+      const pp = { el, row: +el.style.zIndex, data: {} };
+      people.push(pp);
+      if (scene && scene.setupPerson) scene.setupPerson(pp, ctx);
     });
     mood = '';
   }
+  // 三排，前排大後排小。kind 是 Art 裡的畫法：person、cat、pigeon、mission
+  function fillCrowd(into, kind, each) {
+    into.innerHTML = '';
+    const W = els.stage.clientWidth, H = els.stage.clientHeight, unit = Math.min(H * .175, W * .26);
+    [{ y: .62, s: .62, gap: .65 }, { y: .3, s: .8, gap: .83 }, { y: -.1, s: 1.05, gap: 1.14 }].forEach((row, ri) => {
+      const n = Math.max(3, Math.round(W / (unit * row.gap)));
+      for (let i = 0; i <= n; i++) {
+        const x = (i + (ri % 2 ? 0 : .5)) / n * W + rnd(-.07, .07) * unit, b = (row.y + rnd(-.05, .05)) * unit;
+        const look = Math.atan2(H * .44 - (H - 44 - b - unit * row.s), W / 2 - x);
+        const el = document.createElement('div');
+        el.className = 'p' + (Math.random() < .6 ? ' glad' : '');
+        el.style.cssText = `left:${x}px;bottom:${b}px;--s:${row.s};--pw:${unit * 1.06}px;z-index:${ri}`;
+        el.innerHTML = `<div class="in" style="--d:${rnd(1.8, 3.2).toFixed(2)}s;--dl:-${rnd(0, 2).toFixed(2)}s">${Art[kind || 'person'](look)}</div>`;
+        el.dataset.mood = 'idle';
+        into.appendChild(el);
+        if (each) each(el);
+      }
+    });
+  }
   function applyMood(m) {
-    const own = scene && scene.crowd && scene.crowd.ownFaces;
     people.forEach(pp => {
-      if (!own) pp.face.textContent = pick(faces(m));
+      // 畫出來的臉分批換表情，不會整片同時跳
+      setTimeout(() => { if (mood === m) pp.el.dataset.mood = m; }, Math.random() * 220);
       pp.el.classList.toggle('jump', m === 'cheer');
       pp.el.classList.toggle('excited', m === 'ready');
     });
@@ -177,7 +177,7 @@
     if (reach.state === 'pressed') return ctx.mood || 'cheer';
     if (now < sadUntil) return 'sad';
     if (reach.state === 'ready') return 'ready';
-    if (reach.state === 'reaching') return (holding && !reach.locked) ? 'hope' : 'idle';
+    if (reach.state === 'reaching') return (holding && !reach.locked) || (scene.creep && !reach.locked) ? 'hope' : 'idle';
     return reach.idleT > 3 ? 'bored' : 'idle';
   }
 
@@ -190,10 +190,13 @@
   }
   function setHint(t) { els.hint.textContent = t; els.hint.style.opacity = t ? 1 : 0; }
   function idleHint() {
+    if (holding && reach.locked) return '先放開，再重新長按';   // 失手後手指還壓著
     return scene.hint || (scene.aim ? '長按伸手，按住時左右拖動瞄準' : '長按畫面，把手伸向按鈕');
   }
   function patienceCfg() {
-    return Object.assign({ drain: 3, failCost: 10, tiredCost: 12, missDrain: 1.5 }, scene.patience);
+    const pc = Object.assign({ drain: 3, failCost: 10, tiredCost: 12, missDrain: 1.5 }, scene.patience);
+    if (run) for (const k of Object.keys(pc)) pc[k] *= L.overtimeRate(run.n);
+    return pc;
   }
 
   /* ---------- 給場景用的介面 ---------- */
@@ -211,8 +214,10 @@
     get playing() { return phase === 'play'; },
     get btnX() { return geo.cx + off.x; },  // 按鈕目前的中心與寬度（px）
     get btnW() { return geo.btnW * off.s; },
+    get clips() { return Object.keys(progress.clips); },   // 玩家上過的頭條編號（剪報簿）
     get aim() { return !!(scene && scene.aim); },
     get onTarget() { return onTarget; },   // 手是否對準按鈕（非瞄準關卡永遠是 true）
+    steer(px) { aimX = px; },              // auto 的關卡由場景決定手在哪（離畫面中央幾 px）
     set speed(v) { speedMul = v; },
     set jitter(v) { jit = v; },
     off, people, data: {},
@@ -226,9 +231,19 @@
       if (wasReady) setHint(holding && !reach.locked ? '繼續按住……' : '跑掉了！再長按把手伸過去');
     },
     fail(kind) { fail(kind || 'sad'); },
-    lock() { if (holding) reach.locked = true; },   // 手開始往回縮，要放開再重按
+    // 按鈕自己來碰手：直接算碰到
+    touch() { if (reach.state === 'reaching') { reach.p = 1; reach.state = 'ready'; reach.readyT = 0; report('ready'); onReady(); } },
+    busy() { reach.idleT = 0; },      // 現在輪不到玩家動手（杯子還在換），不算發呆
+    lock() { if (scene.auto) reach.wait = true; if (holding) reach.locked = true; else reach.quiet = true; },   // 手開始往回縮，要放開再重按；本來就沒按住的話，縮回去之前的點擊不再算失手
     report(kind, facts) { report(kind, facts); },   // 告訴直播剛剛發生什麼事（種類見 commentary.js）
     stay() { reach.readyT = 0; },   // 手停在按鈕上的時間重新計算（要點好幾下的關卡）
+    // 停電：黑幕中間有一個洞，掛著 indark 的時候群眾只剩眼睛
+    darken() {
+      const e = document.createElement('div'); e.className = 'fx bo-dark';
+      els.stage.appendChild(e); els.stage.classList.add('indark');
+      return e;
+    },
+    lightUp(e) { e.classList.add('lit'); els.stage.classList.remove('indark'); },
     mood: '',                       // 按下之後群眾的心情，空的就是歡呼
     get stage() { return els.stage; },
     $: s => els.stage.querySelector(s),
@@ -247,11 +262,11 @@
       idleMark = mark;
     }
     if (reach.state === 'ready') {
-      if (!dithered && reach.readyT > 1.6) { dithered = true; report('dither'); }
+      if (!dithered && reach.readyT > 1.6) { dithered = true; if (!scene.waits) report('dither'); }
     } else dithered = false;
     if (missed && onTarget && holding) { missed = false; report('aligned'); }
     // 瞄準時左右來回晃
-    if (scene.aim && holding && Math.abs(aimX - lastAim) > 12) {
+    if (scene.aim && !scene.auto && holding && Math.abs(aimX - lastAim) > 12) {
       const dir = Math.sign(aimX - lastAim);
       if (lastDir && dir !== lastDir && ++turns % 5 === 0) report('wobble', { times: turns });
       lastDir = dir; lastAim = aimX;
@@ -275,20 +290,26 @@
   }
 
   function loadScene(id) {
+    els.stage.querySelectorAll('.fx,.wave').forEach(e => e.remove());
     scene = PIN.scenes[id];
     els.stage.dataset.scene = id;
+    els.stage.dataset.twist = (run && run.twist) || '';
+    twistDark = null; els.stage.classList.remove('indark');
     els.stage.style.background = scene.bg || '';
-    els.props.innerHTML = scene.props || '';
+    els.props.innerHTML = `<div class="at" style="top:${scene.at || 46}%">${scene.props(Art)}</div>`;
+    els.front.innerHTML = scene.front ? `<div class="at" style="top:${scene.at || 46}%">${scene.front(Art)}</div>` : '';
+    const art = scene.buttonArt(Art);
+    els.btnArt.innerHTML = Art.put(art.box, art.svg);
+    const [ex, ey, er] = scene.eye;   // 眼睛離按鈕中心的位置與半徑
+    els.eye.style.cssText = `--x:${ex / 8}vmin;--y:${ey / 8}vmin;--r:${er / 8}vmin`;
     els.label.innerHTML = (scene.button && scene.button.label) || '';
-    const tool = scene.tool || {};
-    els.tip.textContent = tool.tip || '👇';
-    els.arm.className = 'tool-' + (tool.kind || 'hand');
+    els.tip.innerHTML = Art[scene.tool || 'hand']();
     els.btn.className = '';
     els.eye.classList.remove('closed');
     Sfx.pitch = scene.voicePitch || 1;
     reach = L.createReach();
     sceneT = 0; chatterT = 1.5; sadUntil = 0; holding = false;
-    fails = 0; patience = 100; capped = false; aimX = 0; lastPX = null;
+    fails = 0; patience = run ? run.patience : 100; capped = false; aimX = 0; lastPX = null;
     off.x = off.y = off.r = 0; off.s = 1;
     ctx.data = {}; ctx.mood = '';
     recT = 0; missT = -9; missed = dithered = false; idleMark = 0; turns = 0; lastDir = 0; lastAim = 0;
@@ -296,11 +317,12 @@
     buildCrowd();
     measure();
     armX = geo.cx;
+    if (run && run.twist === 'dark') twistDark = ctx.darken();
     if (scene.init) scene.init(ctx);
-    Live.begin(scene.live);
+    Live.begin(scene.live, { quiet: scene.quiet, ready: (scene.lines && scene.lines.ready) || (scene.chant && [scene.chant]) });
     Sfx.music(scene.music || null);
     els.pauseBtn.classList.remove('hide');
-    els.count.textContent = `第 ${levelNo(id)} 關`;
+    els.count.textContent = run ? `加班第 ${run.n + 1} 顆` : `第 ${levelNo(id)} 關`;
     els.pat.classList.remove('hide');
     showCard();
   }
@@ -316,11 +338,11 @@
   function showCard() {
     phase = 'intro';
     setHint('');
-    const aimTip = (scene.tip ? `<p class="tip">${scene.tip}</p>` : '') + (scene.aim ? '<p class="tip">瞄準：按住時左右拖動，或用鍵盤 ←→</p>' : '');
-    els.card.innerHTML = `<small>第 ${levelNo(scene.id)} 關　全球直播</small><h1>${scene.title}</h1><p>${scene.subtitle || ''}</p>${aimTip}${goalsHtml()}<div class="go">點一下開始</div>`;
+    const aimTip = (scene.tip ? `<p class="tip">${scene.tip}</p>` : '') + (scene.aim && !scene.auto ? '<p class="tip">瞄準：按住時左右拖動，或用鍵盤 ←→</p>' : '');
+    els.card.innerHTML = `<small>${run ? `加班直播　第 ${run.n + 1} 顆` : `第 ${levelNo(scene.id)} 關　全球直播`}</small><h1>${scene.title}</h1><p>${scene.subtitle || ''}</p>${aimTip}${run ? (run.twist ? `<p class="twist"><b>突發狀況：${TWIST[run.twist][0]}</b>${TWIST[run.twist][1]}</p>` : '') : goalsHtml()}<div class="go">點一下開始</div>`;
     els.card.classList.add('show');
     clearTimeout(cardTimer);
-    cardTimer = setTimeout(startPlay, 4500);
+    cardTimer = setTimeout(startPlay, run ? 3000 : 4500);
   }
   function startPlay() {
     if (phase !== 'intro') return;
@@ -328,11 +350,13 @@
     els.card.classList.remove('show');
     phase = 'play';
     setHint(idleHint());
+    if (away || document.hidden) pause();   // 標題卡時切到別的視窗：等玩家回來
   }
 
   function doPress() {
     if (!L.press(reach)) return;
     report('press');
+    if (twistDark) ctx.lightUp(twistDark);
     holding = false;
     phase = 'result';
     els.btn.classList.add('down');
@@ -346,20 +370,26 @@
     if (scene.cheer !== false) {
       Sfx.cheer();
       chorus('cheer', 8);
-      burst(scene.confetti || ['✨', '🎉', '⭐'], 14);
+      burst(18);
     }
     const res = (scene.onPress && scene.onPress(ctx)) || { html: '<b>按下去了。</b>' };
+    const hl = res.clip ? { key: res.clip, text: res.headline } : Live.headline(true);
+    if (res.headline) hl.text = res.headline;
+    const fresh = L.saveClip(progress, hl.key, hl.text, scene.id);
+    if (run) { runNext(res); writeSave(); return; }
     const bonus = !!(scene.bonus && scene.bonus.check(ctx));
     const stars = L.calcStars({ cleared: true, fails, bonus });
     const best = L.saveStars(progress, scene.id, stars);
     writeSave();
     const i = PIN.order.indexOf(scene.id);
     const next = PIN.order[i + 1];
+    setNews(hl, '★'.repeat(stars) + '☆'.repeat(3 - stars), `全世界等了 ${sceneT.toFixed(1)} 秒`);
     const show = () => {
       clearTimeout(resultTimer); skipResult = null;
-      els.resultBody.innerHTML = Live.recapHtml(true, res.headline) + res.html
+      els.resultBody.innerHTML = Live.recapHtml(true, hl.text) + res.html
         + `<div class="stars">${[0, 1, 2].map(k => `<span class="${k < stars ? 'on' : ''}" style="animation-delay:${.15 + k * .25}s">★</span>`).join('')}</div>`
         + (best && stars > 0 ? '<p class="best">新紀錄！</p>' : '')
+        + (fresh ? CLIP_NEW : '')
         + goalsHtml([true, fails === 0, bonus]);
       setButtons(next ? [['next', '下一關'], ['retry', '再玩一次'], ['select', '選關']]
                       : [['ending', '結束直播'], ['retry', '再玩一次'], ['select', '選關']]);
@@ -370,6 +400,83 @@
     resultTimer = setTimeout(show, res.delay || 900);
     // 演出很長的關卡，過一秒後點一下可以跳過
     if (res.delay > 3000) { const from = performance.now() + 1000; skipResult = () => { if (performance.now() > from) show(); }; }
+  }
+  /* ---------- 報紙：把這一關的頭條做成可以存下來的圖片 ---------- */
+  let news = null, paperUrl = '';
+  // hl 是頭條；score、note 印在右下角的方塊
+  function setNews(hl, score, note) {
+    const i = PIN.order.indexOf(scene.id), next = PIN.scenes[PIN.order[(i + 1) % PIN.order.length]], now = new Date();
+    news = { no: C.HEADLINES.findIndex(h => h.key === hl.key) + 1, date: `${now.getFullYear()}.${now.getMonth() + 1}.${now.getDate()}`, head: hl.text, scene, items: Live.recap().map(o => [o.t, o.text]), score, note, next: run ? '明日預告：繼續加班' : `明日預告：${next.title}` };
+  }
+  const paperOpen = () => els.paper.classList.contains('show');
+  function closePaper() {
+    if (!paperOpen()) return;
+    els.paper.classList.remove('show');
+    els.result.inert = false;
+    resultReadyAt = performance.now() + 400;   // 連點兩下關閉時，第二下不要按到後面的「下一關」
+  }
+  function showPaper(btn) {
+    if (!news) return;
+    const [, , w, h] = Art.NEWS, src = new Image(), sorry = () => { btn.textContent = '印刷機卡紙，再按一次'; };
+    src.onerror = sorry;
+    src.onload = () => {
+      const cv = document.createElement('canvas');
+      cv.width = w * 1.5; cv.height = h * 1.5;
+      const g = cv.getContext('2d');
+      g.fillStyle = Art.C.paper; g.fillRect(0, 0, cv.width, cv.height);   // 歪掉的邊緣不要透明
+      g.drawImage(src, 0, 0, cv.width, cv.height);
+      cv.toBlob(blob => {
+        if (!els.result.classList.contains('show')) return;   // 還沒畫好就換關了
+        if (!blob) { sorry(); return; }
+        URL.revokeObjectURL(paperUrl);
+        paperUrl = URL.createObjectURL(blob);
+        els.paper.querySelector('img').src = els.paper.querySelector('a').href = paperUrl;
+        els.paper.classList.add('show');
+        els.result.inert = true;   // 鍵盤不要選到被蓋住的按鈕
+        els.paper.querySelector('a').focus({ preventScroll: true });
+        Sfx.flap();
+      }, 'image/png');
+    };
+    src.src = Art.newspaper(news);
+  }
+  const CLIP_NEW = '<p class="clipnew">這則頭條收進剪報簿了</p>';
+  /* ---------- 加班直播：關卡隨機接著來，耐心共用，撐到大家走光 ---------- */
+  const TWIST = {
+    dark: ['跳電了', '整條街只剩下你的手電筒'],
+    gray: ['訊號不良', '全世界暫時看黑白電視'],
+    rush: ['全世界趕時間', '耐心掉兩倍，按到也補兩倍'],
+  };
+  function startRun() {
+    run = { deck: L.createDeck(PIN.order.filter(id => id !== 'finale')), n: 0, patience: 100, old: progress.overtime };
+    nextInRun();
+  }
+  function nextInRun() {
+    const id = L.draw(run.deck);
+    run.twist = L.overtimeTwist(run.n, id, Math.random);
+    loadScene(id);
+  }
+  // 驗證用：?overtime=1&twist=dark&id=first 直接看某種突發狀況
+  function debugTwist() {
+    const q = new URLSearchParams(location.search), id = q.get('id');
+    if (!TWIST[q.get('twist')]) return;
+    const to = PIN.scenes[id] ? id : 'first';
+    run.twist = q.get('twist') === 'dark' && L.NO_DARK.includes(to) ? '' : q.get('twist');
+    loadScene(to);
+  }
+  function runNext(res) {
+    const before = Math.max(0, patience);
+    run.n++;
+    progress.overtime = Math.max(progress.overtime, run.n);   // 每按一顆就記，中途離開也算
+    run.patience = patience = Math.min(100, before + L.overtimeRefill(run.n - 1, run.twist));
+    const plus = Math.round(run.patience - before);
+    setHint(`按了 ${run.n} 顆！` + (plus ? `耐心 +${plus}` : '耐心全滿'));
+    clearTimeout(resultTimer); skipResult = null;
+    resultTimer = setTimeout(() => transitionTo(nextInRun), Math.min(res.delay || 900, 1800) + 900);
+  }
+  function runOverHtml() {
+    const best = run.n > run.old;
+    return `<div class="score"><small>加班成績</small><strong>${run.n}</strong> 顆</div><b>${L.overtimeRank(run.n)}</b>`
+      + (best ? '<p class="best">新紀錄！</p>' : `<p>最高紀錄 ${progress.overtime} 顆</p>`);
   }
   function levelFail() {
     phase = 'over';
@@ -384,8 +491,12 @@
       pp.el.style.transform = `translateX(${Math.random() < .5 ? -130 : 130}vw) scale(var(--s))`;
     }, 300 + Math.random() * 1100));
     setTimeout(() => {
-      els.resultBody.innerHTML = Live.recapHtml(false) + `<div class="big-emoji">🚶</div><b>全世界不等了。</b><p>大家的耐心用完，都回家了。</p>`;
-      setButtons([['retry', '再試一次'], ['select', '選關']]);
+      const hl = Live.headline(false), fresh = L.saveClip(progress, hl.key, hl.text, scene.id);
+      els.stage.dataset.twist = '';   // 結算恢復彩色
+      setNews(hl, run ? `${run.n} 顆` : '散場', run ? `加班成績：${L.overtimeRank(run.n)}` : '全世界都回家了');
+      els.resultBody.innerHTML = Live.recapHtml(false) + (run ? runOverHtml() : `${Art.pic('walk')}<b>全世界不等了。</b><p>大家的耐心用完，都回家了。</p>`) + (fresh ? CLIP_NEW : '');
+      writeSave();
+      setButtons([['retry', run ? '再加班一次' : '再試一次'], ['select', '選關']]);
       els.result.classList.add('show');
       resultReadyAt = performance.now() + 700;
     }, 2400);
@@ -394,10 +505,11 @@
     els.resultBtns.innerHTML = list.map(([act, text], k) => `<button data-act="${act}" class="${k === 0 ? 'primary' : ''}">${text}</button>`).join('');
   }
   function act(a) {
-    if (performance.now() < resultReadyAt) return;
+    if (performance.now() < resultReadyAt || paperOpen() || !els.result.classList.contains('show')) return;
+    if (document.activeElement) document.activeElement.blur();   // 不然換關後按 Enter 會再觸發一次
     const id = scene.id;
     if (a === 'next') transitionTo(() => loadScene(PIN.order[PIN.order.indexOf(id) + 1]));
-    else if (a === 'retry') transitionTo(() => loadScene(id));
+    else if (a === 'retry') transitionTo(() => run ? startRun() : loadScene(id));
     else if (a === 'select') transitionTo(showSelect);
     else if (a === 'ending') transitionTo(showEnding);
   }
@@ -406,6 +518,7 @@
   function pause() {
     if (phase !== 'play') return;
     phase = 'paused';
+    els.pause.querySelector('[data-p=retry]').textContent = run ? '重新加班' : '這關重來';
     holding = false; lastPX = null; reach.locked = false;   // 手會自己縮回去，不算失手
     els.stage.classList.add('paused');
     els.pause.classList.add('show');
@@ -423,17 +536,20 @@
     if (phase !== 'paused') return;
     if (a === 'music') { Sfx.setMusicOff(!Sfx.musicOff); saveSettings(); return; }
     if (a === 'sound') { Sfx.setMuted(!Sfx.muted); saveSettings(); return; }
+    if (a === 'chat') { Live.setChatOff(!Live.chatOff); saveSettings(); return; }
     const id = scene.id;
     resume();
-    if (a === 'retry') transitionTo(() => loadScene(id));
+    if (a === 'retry') transitionTo(() => run ? startRun() : loadScene(id));
     if (a === 'select') transitionTo(showSelect);
   }
   function transitionTo(fn) {
     phase = 'transition';
     els.result.classList.remove('show');
+    closePaper();
     els.curtain.classList.add('on');
     setTimeout(() => {
-      els.stage.querySelectorAll('.fx,.wave').forEach(e => e.remove());
+      els.stage.querySelectorAll('.fx,.wave').forEach(e => e.remove());   // 回選關時也要清
+      els.stage.classList.remove('indark');
       els.stage.classList.remove('hit');
       fn();
       els.curtain.classList.remove('on');
@@ -443,7 +559,8 @@
   /* ---------- 選關 ---------- */
   function showSelect() {
     phase = 'select';
-    scene = null;
+    scene = null; run = null; els.stage.dataset.twist = '';
+    els.album.classList.remove('show');
     Sfx.music(THEME);
     els.ending.classList.remove('show');
     els.pauseBtn.classList.add('hide');
@@ -457,12 +574,29 @@
       const open = L.isUnlocked(progress, PIN.order, id);
       const st = progress.stars[id] || 0;
       return `<button class="lv${open ? '' : ' locked'}" data-id="${id}" ${open ? '' : 'disabled'}>
-        <small>第 ${i + 1} 關</small><span class="lvbtn" style="--c:${s.color || '#a35bd6'}"><i></i></span><b>${open ? s.title : '？？？'}</b>
+        <small>第 ${i + 1} 關</small>${Art.thumb(s, !open)}<b>${open ? s.title : '？？？'}</b>
         <span class="lvstars">${[0, 1, 2].map(k => `<i class="${k < st ? 'on' : ''}">★</i>`).join('')}</span>
         </button>`;
     }).join('');
     els.selectTotal.textContent = `★ ${total} / ${PIN.order.length * 3}`;
+    const last = PIN.order[PIN.order.length - 1], open = (progress.stars[last] || 0) > 0;
+    els.selectMenu.innerHTML = `<button data-m="album">剪報簿 ${C.HEADLINES.filter(h => progress.clips[h.key]).length} / ${C.HEADLINES.length}</button>`
+      + `<button data-m="overtime" class="${open ? 'primary' : ''}" ${open ? '' : 'disabled'}>${open ? '加班直播' + (progress.overtime ? `　最高 ${progress.overtime} 顆` : '') : '加班直播：打完最後一關開放'}</button>`;
     els.select.classList.add('show');
+  }
+  function showAlbum() {
+    phase = 'album';
+    const got = C.HEADLINES.filter(h => progress.clips[h.key]).length, all = C.HEADLINES.length;
+    els.album.querySelector('p').textContent = got === all ? '全部收齊了。報社說他們沒有紙了。' : `你上過 ${got} 種全球頭條，還有 ${all - got} 種。`;
+    els.albumGrid.innerHTML = C.HEADLINES.map((h, i) => {
+      const o = progress.clips[h.key], s = o && PIN.scenes[o.scene];
+      return o ? `<div class="clip"><small>全球日報　第 ${i + 1} 號</small><b></b><span>${s ? s.title : ''}</span></div>` : `<div class="clip no"><small>第 ${i + 1} 號</small><b>？？？</b><span>${h.hint}</span></div>`;
+    }).join('');
+    // 頭條文字來自存檔，用 textContent 放進去
+    C.HEADLINES.forEach((h, i) => { const o = progress.clips[h.key]; if (o) els.albumGrid.children[i].querySelector('b').textContent = o.text; });
+    els.select.classList.remove('show');
+    els.album.classList.add('show');
+    els.album.scrollTop = 0;
   }
   // 全部打完：十二顆按鈕都閉上眼睛睡了
   function showEnding() {
@@ -475,15 +609,17 @@
     els.count.textContent = '';
     const total = L.totalStars(progress, PIN.order), max = PIN.order.length * 3;
     els.ending.innerHTML = `<small>全球直播　收播</small><h2>按鈕都睡了。</h2>
-      <div class="ed-row">${PIN.order.map((id, i) => `<span class="lvbtn asleep" style="--c:${PIN.scenes[id].color};--d:${(i * .23).toFixed(2)}s"><i></i></span>`).join('')}</div>
+      <div class="ed-row">${PIN.order.map((id, i) => `<span style="--d:${(i * .23).toFixed(2)}s">${Art.thumb(PIN.scenes[id], true)}</span>`).join('')}</div>
       <p>${total === max ? '每一顆星星都拿到了。全世界一致同意：今天可以早點睡。' : `你拿到 ${total} 顆星，還有 ${max - total} 顆在等。它們說不急。`}</p>
-      <div class="menu"><button data-e="select" class="primary">回到選關</button></div>`;
+      <p class="ed-ot">全世界捨不得關電視，要你留下來加班。</p>
+      <div class="menu"><button data-e="overtime" class="primary">開始加班直播</button><button data-e="select">回到選關</button></div>`;
     els.ending.classList.add('show');
     Sfx.music(PIN.scenes.finale.music);
   }
   function pickLevel(id) {
     if (!L.isUnlocked(progress, PIN.order, id)) return;
     if (phase !== 'select') return;
+    if (document.activeElement) document.activeElement.blur();
     Sfx.tick();
     transitionTo(() => { els.select.classList.remove('show'); loadScene(id); });
   }
@@ -513,6 +649,7 @@
   /* ---------- 輸入 ---------- */
   function down(x) {
     Sfx.init();
+    away = false;
     if (phase === 'title') { transitionTo(() => { els.title.classList.add('gone'); showSelect(); }); return; }
     if (phase === 'intro') { startPlay(); return; }
     if (phase === 'result' && skipResult) { skipResult(); return; }
@@ -522,6 +659,8 @@
       return;
     }
     if (phase !== 'play') return;
+    // 失手後要等手完全收回去才能再出手（夾娃娃機）：這次按住不算
+    if (reach.wait) { holding = true; lastPX = null; reach.locked = true; setHint('等它回到上面，再長按一次'); return; }
     if (reach.state === 'ready' && !holding) {
       if (!scene.onTap || scene.onTap(ctx)) { doPress(); return; }
       els.btn.classList.add('down');               // 還沒按完：彈一下就好
@@ -529,7 +668,7 @@
       return;
     }
     if (!holding && !reach.locked && reach.state !== 'ready') {
-      if (!scene.creep || reach.state === 'idle') report('start', { idle: scene.quiet ? 0 : Math.floor(reach.idleT) });
+      if (!(scene.creep || reach.quiet) || reach.state === 'idle') report('start', { idle: scene.quiet ? 0 : Math.floor(reach.idleT) });
       Live.newAttempt();
       turns = 0; lastDir = 0; missed = false;
     }
@@ -543,8 +682,9 @@
     const p = reach.p, moving = reach.state === 'reaching' && !reach.locked;
     if (scene.creep) reach.quiet = true;   // 放開只是停手，不算失手
     if (L.release(reach) === 'fail') { report('release', { cm: C.gapCm(p) }); fail('sad'); }
-    else if (moving && !scene.creep) report('tap');
+    else if (moving && !reach.quiet) report('tap');
     if (reach.state === 'ready') setHint('點一下，按下去！');
+    else if (reach.state === 'idle') setHint(idleHint());
   }
 
   /* ---------- 繪製 ---------- */
@@ -574,8 +714,8 @@
     const top = geo.cy + off.y - bh / 2;
     if (scene.aim) armX = geo.cx + aimX;            // 瞄準關卡：手的位置由玩家控制
     else armX += (cx - armX) * Math.min(1, dt * 7); // 一般關卡：手自動對準按鈕
-    const start = geo.hs * .55;
     const target = top + bh * .08 + geo.hs * .08;
+    const start = Math.max(geo.hs * .55, scene.rest ? target - scene.rest * vmin() : 0);
     let h = start + (target - start) * ease(reach.p);
     let j = 0;
     if (reach.state === 'pressed') h += bh * .14;
@@ -583,6 +723,7 @@
     else if (reach.p > .6) j = (reach.p - .6) * 14 * (Math.sin(now / 37) + Math.sin(now / 23)) * .5;
     j += jit * (Math.sin(now / 29) + Math.sin(now / 17) * .7);
     armH = h;
+    if (twistDark) twistDark.style.transform = `translate(${armX}px,${h - 2 * vmin()}px)`;   // 光圈跟著手
     els.arm.style.height = h + 'px';
     els.arm.style.left = (armX + j) + 'px';
 
@@ -598,7 +739,6 @@
 
     const pv = Math.max(0, patience);
     els.patFill.style.width = pv + '%';
-    els.patFill.style.background = `hsl(${pv * 1.2} 65% 55%)`;
     els.pat.classList.toggle('low', pv < 30);
 
     // 手越近，四周越暗、配樂越亮
@@ -614,21 +754,24 @@
       speedMul = 1; jit = 0;
       if (scene.update) scene.update(ctx, dt, now);
       if (phase === 'play') {
-        if (scene.aim) {
-          if (keys.left) aimX -= STEER_SPEED * dt;
-          if (keys.right) aimX += STEER_SPEED * dt;
+        if (scene.aim && !scene.auto) {
+          const steer = STEER_SPEED * dt * (scene.mirror ? -1 : 1);
+          if (keys.left) aimX -= steer;
+          if (keys.right) aimX += steer;
           aimX = Math.max(-geo.w / 2 + 30, Math.min(geo.w / 2 - 30, aimX));
         }
         const ok = onTarget = !scene.aim || L.aligned(armX, geo.cx + off.x, geo.btnW * off.s);
         if (scene.aim && reach.state === 'ready' && !ok) {
           L.nudge(reach, -(1 - HOVER_CAP));
-          report('dodge');
-          setHint('跑掉了！左右拖動對準它');
+          if (!holding) reach.quiet = true;
+          if (Math.abs(off.x - prevOffX) > .01) report('dodge');   // 玩家自己拖偏的不算它躲開
+          setHint(holding ? '跑掉了！左右拖動對準它' : '跑掉了！再長按，左右拖動對準它');
         }
+        prevOffX = off.x;
         const ev = L.step(reach, holding, dt, cfg(), speedMul, ok ? 1 : HOVER_CAP);
         const nowCapped = !ok && holding && !reach.locked && reach.state === 'reaching' && reach.p >= HOVER_CAP - 1e-6;
         if (nowCapped && !capped) {
-          setHint(scene.secret ? '是這顆嗎？左右拖動換一顆' : '對不準！按住時左右拖動來瞄準');
+          if (!scene.auto) setHint(scene.secret ? '是這顆嗎？左右拖動換一顆' : '對不準！按住時左右拖動來瞄準');
           const d = armX - (geo.cx + off.x);
           if (!scene.secret && sceneT - missT > 2.5) {   // 按鈕會動的關卡一直進出，不要洗版
             missed = true; missT = sceneT;
@@ -638,12 +781,14 @@
         capped = nowCapped;
         for (const e of ev) {
           if (e === 'ready') { report('ready'); onReady(); }
+          else if (e === 'again') { if (!scene.creep) report('start', { idle: 0 }); }
           else if (e === 'tired') { report('tired', { secs: cfg().readyLimit }); fail('tired'); }
           else if (e === 'idle') setHint(idleHint());
         }
         watch();
         const pc = patienceCfg();
         if (reach.state === 'idle' && reach.idleT > 2) patience -= dt * pc.drain;
+        if (run && reach.state !== 'pressed') patience -= dt * L.overtimeDrain(run.n, run.twist);
         if (capped) patience -= dt * pc.missDrain;
         if (patience <= 0) levelFail();
         chatterT -= dt;
@@ -666,30 +811,38 @@
 
   PIN.start = function () {
     els = {
-      stage: $('#stage'), props: $('#props'), big: $('#big'), btnWrap: $('#btnWrap'), btn: $('#btn'),
-      label: $('#btn .label'), eye: $('#btn .eye'), pupil: $('#btn .pupil'), arm: $('#arm'), tip: $('#arm .tip'),
+      stage: $('#stage'), props: $('#props'), big: $('#big'), btnWrap: $('#btnWrap'), front: $('#front'), btn: $('#btn'),
+      label: $('#btn .label'), eye: $('#btn .eye'), btnArt: $('#btn .btn-art'), pupil: $('#btn .pupil'), arm: $('#arm'), tip: $('#arm .tip'),
       crowd: $('#crowd'), hint: $('#hint'), count: $('#count'), card: $('#card'), result: $('#result'),
       resultBody: $('#resultBody'), resultBtns: $('#resultBtns'), flash: $('#flash'), curtain: $('#curtain'),
       title: $('#title'), mute: $('#mute'), pat: $('#pat'), patFill: $('#pat .fill'),
-      select: $('#select'), selectGrid: $('#selectGrid'), selectTotal: $('#selectTotal'),
+      select: $('#select'), selectGrid: $('#selectGrid'), selectTotal: $('#selectTotal'), selectMenu: $('#selectMenu'), album: $('#album'), paper: $('#paper'), albumGrid: $('#albumGrid'),
       tension: $('#tension'), pauseBtn: $('#pauseBtn'), pause: $('#pause'), ending: $('#ending'),
     };
+    Art.install();
     loadSave();
     loadSettings();
     showSettings();
     els.pauseBtn.classList.add('hide');
-    $('.ti-crowd').innerHTML = Array.from({ length: 26 }, (_, i) => `<span style="--d:-${(i * .37 % 2).toFixed(2)}s">${pick(DEFAULT_FACES[i % 3 ? 'idle' : 'bored'])}</span>`).join('');
+    $('.ti-art').innerHTML = Art.rays() + Art.sun();
+    $('.ti-btn .btn-art').innerHTML = Art.titleButton();
+    fillCrowd($('.ti-crowd'));
     Sfx.music(THEME);   // 要等玩家點第一下才會真的出聲
     Live.mount(els.stage);
     els.stage.addEventListener('pointerdown', e => { e.preventDefault(); down(e.clientX); });
     window.addEventListener('pointermove', e => {
-      if (!holding || lastPX === null || !scene || !scene.aim) return;
-      aimX += e.clientX - lastPX; lastPX = e.clientX;
+      if (!holding || lastPX === null || !scene || !scene.aim || scene.auto) return;
+      aimX += (e.clientX - lastPX) * (scene.mirror ? -1 : 1); lastPX = e.clientX;
     });
     window.addEventListener('pointerup', up);
     window.addEventListener('pointercancel', up);
-    window.addEventListener('blur', () => { pause(); up(); });
-    document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+    window.addEventListener('focus', () => { away = false; });
+    window.addEventListener('blur', () => { away = true; keys.left = keys.right = false; pause(); up(); });
+    const pageTitle = document.title;
+    document.addEventListener('visibilitychange', () => {
+      document.title = document.hidden && scene ? pick(['喂～你還沒按', '全世界還在等你', '（按鈕看著門口）']) : pageTitle;
+      if (document.hidden) pause();
+    });
     // 標題的按鈕也會盯著你
     window.addEventListener('pointermove', e => {
       if (phase !== 'title') return;
@@ -697,29 +850,48 @@
       const k = Math.min(1, Math.hypot(dx, dy) / 150) * r.width * .24 / (Math.hypot(dx, dy) || 1);
       $('.ti-btn .pupil').style.transform = `translate(${dx * k}px,${dy * k}px)`;
     });
-    els.stage.addEventListener('contextmenu', e => e.preventDefault());
+    els.stage.addEventListener('contextmenu', e => { if (!e.target.closest('#paper img')) e.preventDefault(); });   // 報紙要能長按存圖
+    const onButton = e => phase !== 'play' && e.target.closest && e.target.closest('button,a');   // 用鍵盤選到按鈕時，空白鍵交給那顆按鈕
     window.addEventListener('keydown', e => {
-      if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) down(); }
-      if (e.code === 'Escape' && !e.repeat) { if (phase === 'paused') resume(); else pause(); }
+      if (e.code === 'Space' && !onButton(e)) { e.preventDefault(); if (!e.repeat && !paperOpen()) down(); }
+      if (/Enter$/.test(e.code) && phase !== 'play' && !onButton(e) && !e.repeat && !paperOpen()) down();   // 標題、標題卡、結算：等於「繼續」
+      if (e.code === 'Escape' && !e.repeat) { if (paperOpen()) closePaper(); else if (phase === 'paused') resume(); else if (phase === 'album') transitionTo(showSelect); else pause(); }
       if (e.code === 'ArrowLeft') keys.left = true;
       if (e.code === 'ArrowRight') keys.right = true;
     });
     window.addEventListener('keyup', e => {
-      if (e.code === 'Space') { e.preventDefault(); up(); }
+      if (e.code === 'Space' && !onButton(e)) { e.preventDefault(); up(); }
       if (e.code === 'ArrowLeft') keys.left = false;
       if (e.code === 'ArrowRight') keys.right = false;
     });
+    // 滑鼠點過的按鈕不要留著焦點，不然之後的空白鍵會一直按到它（鍵盤操作的 detail 是 0，不受影響）
+    els.stage.addEventListener('click', e => { const b = e.detail > 0 && e.target.closest('button'); if (b) b.blur(); }, true);
     // 按鈕類的介面不要觸發「長按伸手」
-    [els.mute, els.pauseBtn, els.pause, els.ending, els.result, els.select].forEach(el => el.addEventListener('pointerdown', e => e.stopPropagation()));
+    [els.mute, els.pauseBtn, els.pause, els.ending, els.result, els.select, els.album, els.paper].forEach(el => el.addEventListener('pointerdown', e => e.stopPropagation()));
     els.mute.addEventListener('click', () => { Sfx.setMuted(!Sfx.muted); saveSettings(); });
     els.pauseBtn.addEventListener('click', pause);
     els.pause.addEventListener('click', e => { const b = e.target.closest('button'); if (b) pauseAct(b.dataset.p); });
-    els.ending.addEventListener('click', e => { if (e.target.closest('button') && phase === 'ending') transitionTo(showSelect); });
+    els.ending.addEventListener('click', e => {
+      const b = e.target.closest('button');
+      if (!b || phase !== 'ending') return;
+      transitionTo(b.dataset.e === 'overtime' ? () => { els.ending.classList.remove('show'); startRun(); } : showSelect);
+    });
+    els.resultBody.addEventListener('click', e => { const b = e.target.closest('.get-paper'); if (b) showPaper(b); });
+    els.paper.addEventListener('click', e => { if (!e.target.closest('a,img')) closePaper(); });
     els.resultBtns.addEventListener('click', e => { const b = e.target.closest('button'); if (b) act(b.dataset.act); });
+    els.selectMenu.addEventListener('click', e => {
+      const b = e.target.closest('button');
+      if (!b || b.disabled || phase !== 'select') return;
+      Sfx.init(); Sfx.tick();
+      if (b.dataset.m === 'album') transitionTo(showAlbum);
+      else transitionTo(() => { els.select.classList.remove('show'); startRun(); });
+    });
+    els.album.addEventListener('click', e => { if (e.target.closest('button') && phase === 'album') transitionTo(showSelect); });
     els.selectGrid.addEventListener('click', e => { const b = e.target.closest('button.lv'); if (b) { Sfx.init(); pickLevel(b.dataset.id); } });
-    window.addEventListener('resize', () => { if (scene) { buildCrowd(); measure(); Live.rebuild(); } });
+    window.addEventListener('resize', () => { if (scene) { buildCrowd(); measure(); Live.rebuild(); } else if (phase === 'title') fillCrowd($('.ti-crowd')); });
     // 開發用：index.html?scene=photo 會跳過開頭與選關，直接進該關（不管有沒有解鎖）
     const q = new URLSearchParams(location.search).get('scene');
+    if (new URLSearchParams(location.search).has('overtime')) { els.title.style.display = 'none'; phase = 'transition'; startRun(); debugTwist(); }   // 直接進加班直播
     if (q && PIN.scenes[q]) { els.title.style.display = 'none'; phase = 'transition'; loadScene(q); }
     requestAnimationFrame(frame);
   };

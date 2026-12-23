@@ -4,7 +4,7 @@ const C = require('../js/commentary.js');
 
 const info = { who: '貓掌', place: '一台微波爐' };
 const FACTS = {
-  release: { cm: 4.2 }, tired: { secs: 4 }, miss: { side: '左', cm: 3 }, idle: { secs: 5 },
+  push: { pct: 55 }, gate: { left: 1 }, zapped: { gate: 2 }, fooled: { what: '同學說按' }, wrongway: { side: '左' }, empty: { where: '左邊' }, grab: { what: '小熊' }, release: { cm: 4.2 }, tired: { secs: 4 }, miss: { side: '左', cm: 3 }, idle: { secs: 5 },
   start: { idle: 4 }, wobble: { times: 5 }, pause: { cm: 9 }, wrong: { what: '紅茶' }, offbeat: { word: '快了 0.2 秒' }, offzero: { word: '早了 0.4 秒' },
 };
 
@@ -60,4 +60,34 @@ test('回顧太多時留下重要的，並照時間排列', () => {
   C.report(log, 'press', 9);
   const r = C.recap(log, 3);
   assert.deepEqual(r.map(o => o.kind), ['tap', 'tired', 'press']);
+});
+
+test('彈幕：閒聊照手的狀態，事件會刷出玩家的數字，關卡可以換掉催促的句子', () => {
+  const log = C.create({}, () => .999);
+  assert.ok(C.chat(log, 'idle'));
+  assert.equal(C.chat(log, 'ready', null, ['等他們握手！']), '等他們握手！');
+  assert.equal(C.chat(log, 'release', { cm: 3.2 }), '3.2 公分……');
+  assert.notEqual(C.chat(log, 'release', { cm: 3.2 }), '3.2 公分……');   // 不連續重複
+  for (const k of Object.keys(C.REACT)) assert.ok(C.chat(log, k, { cm: 1, secs: 2, t: 3, other: '左' }), k);
+});
+
+test('剪報簿的頭條：編號不重複、都有提示，每一種結局都找得到對應的頭條', () => {
+  assert.equal(new Set(C.HEADLINES.map(h => h.key)).size, C.HEADLINES.length);
+  for (const h of C.HEADLINES) assert.ok(h.hint, h.key);
+  for (const h of C.HEADLINES.filter(o => !o.own)) assert.ok(!/undefined|NaN/.test(h.text(C.stats(C.create(info)))), h.key);
+  const log = C.create(info);
+  C.report(log, 'start', 1, { idle: 1 });
+  C.report(log, 'pushed', 2);
+  C.report(log, 'press', 3);
+  assert.equal(C.headlineOf(log, true).key, 'pushed');
+  assert.equal(C.headlineOf(log, false).key, 'gaveup');
+});
+
+test('關卡自己的數字不會被操作紀錄的流水號蓋掉', () => {
+  const log = C.create(info);
+  C.report(log, 'start', 1, { idle: 1 });
+  C.report(log, 'zapped', 2, { gate: 3 });
+  assert.equal(C.recap(log, 4).find(o => o.kind === 'zapped').text, '在第 3 道觸電');
+  const fs = require('node:fs'), path = require('node:path'), dir = path.join(__dirname, '../js/scenes');
+  for (const f of fs.readdirSync(dir)) assert.doesNotMatch(fs.readFileSync(path.join(dir, f), 'utf8'), /report\('\w+', \{ (n|t|who|place):/, f + ' 用到保留的欄位名');
 });

@@ -1,17 +1,28 @@
 // 過馬路：行人按鈕自己先過馬路了。它很守規矩，紅燈會停，綠燈才走。
 PIN.register({
   id: 'crosswalk',
-  color: '#f0bc2c',
   music: { bpm: 112, root: 196, bass: [0, null, 7, null, 0, null, 7, null, -3, null, 4, null, -5, null, 2, null], lead: [12, null, null, 9, null, null, 7, null, null, 9, null, 4, null, null, 2, null], hat: true, amb: [350, .06] },
   title: '過馬路',
   subtitle: '大家在等綠燈。按鈕自己先走了。',
   tip: '它很守規矩：紅燈會停下來',
   live: { who: '手', place: '一條斑馬線' },
-  bg: 'linear-gradient(#bfe0ee 0 34%,#a9b08f 34% 40%,#4a4d55 40% 74%,#a7a295 74%)',
-  props: `<div class="cw-cloud"></div><div class="cw-cloud b"></div><div class="cw-city"></div><div class="cw-zebra"></div>
-    <div class="cw-pole l"><b></b></div><div class="cw-pole"><b class="empty"></b></div>
-    <div class="cw-car">🚕</div><div class="cw-car r">🚌</div>
-    <div class="cw-light"><i class="r"></i><i class="g"></i><span></span></div>`,
+  at: 48,          // 場景錨點與按鈕中心的高度（%）
+  eye: [0, -14, 25],
+  buttonArt: A => ({
+    box: [-72, -72, 144, 146], svg: A.box(-64, -56, 128, 128, A.C.ink, 18) + A.shaded(A.rrect(-64, -66, 128, 128, 18), A.C.yellow, 30) + A.line('M-46 -26 C-46 -42 -38 -50 -22 -50', 8, A.C.paper),
+  }),
+  props(A) {
+    const C = A.C, H = () => [70 + Math.random() * 60 | 0, 90 + Math.random() * 170 | 0];
+    const cloud = (x, y, k) => A.move(x, y, k, A.path('M-70 20 C-96 20 -90 -16 -58 -14 C-50 -50 0 -50 10 -22 C40 -40 70 -12 58 4 C80 6 78 20 62 20Z', C.paper));
+    const post = x => A.box(x - 8, -190, 16, 380, C.ink);
+    return A.back(A.box(-1000, -1000, 2000, 2000, C.sand) + A.rayFan(C.cream, 24) + cloud(-200, -250, 1) + cloud(180, -230, .8) + cloud(620, -270, 1.1) + cloud(-640, -230, .9)
+      + A.skyline(-1000, -70, Array.from({ length: 24 }, H), C.teal, C.sand) + A.box(-1000, -80, 2000, 24, C.wood) + A.box(-1000, -58, 2000, 280, C.ink) + A.box(-1000, -58, 2000, 8, C.paper) + A.box(-1000, 214, 2000, 800, C.sand) + A.box(-1000, 214, 2000, 12, C.wood)
+      + Array.from({ length: 8 }, (_, i) => A.path(`M${-370 + i * 98} -34 h52 l${(i - 3.5) * 7} 232 h-58Z`, C.paper)).join('')
+      + A.iconAt('taxi', -500, 130, 160) + A.iconAt('bus', 500, 122, 180))
+      + '<div class="cw-side l">' + A.put([-60, -190, 120, 400], post(0) + A.shaded(A.rrect(-36, -20, 72, 76, 10), C.yellow, 14) + A.oval(0, 18, 17, 17, C.red)) + '</div>'
+      + '<div class="cw-side r">' + A.put([-60, -190, 120, 400], post(0) + A.box(-42, -24, 84, 80, C.sea, 6) + A.text(0, 28, 23, '外出中', C.paper)) + '</div>'
+      + '<div class="cw-light"><i class="r"></i><i class="g"></i><span></span></div>';
+  },
   button: { label: '等候' },
   aim: true,
   holdTime: 1.8,
@@ -53,39 +64,24 @@ PIN.register({
     const text = c.data.red
       ? c.pick(['綠燈亮了。它說：「我剛剛就是在等你按。」', '所有方向同時變成綠燈。大家站在路中間互相禮讓，到現在還沒走完。'])
       : c.pick(['它在路中間被按下去，斑馬線往旁邊移了一格。', '紅綠燈亮起第四種顏色。沒有人知道該不該走。']);
-    return { html: `<div class="big-emoji">🚦</div><b>${text}</b>` };
+    return { html: `${window.Art.pic('traffic')}<b>${text}</b>` };
   },
   css: `
 [data-scene=crosswalk] #btnWrap{width:16vmin;height:16vmin;top:48%}
-[data-scene=crosswalk] #btn{background:linear-gradient(#ffd84a,#e0a412);border-radius:3vmin;
-  box-shadow:0 1vmin 0 #8f6606,0 0 calc(1vmin + var(--glow)*7vmin) calc(var(--glow)*2vmin) rgba(255,230,120,.8)}
-[data-scene=crosswalk] #btn .label{color:#4a3400;text-shadow:none;font-size:3vmin;margin-bottom:8%}
-[data-scene=crosswalk] #btn::before,[data-scene=crosswalk] #btn::after{content:"";position:absolute;top:100%;width:1.8vmin;height:5vmin;background:#33302c;border-radius:0 0 1vmin 1vmin;transform-origin:top}
-[data-scene=crosswalk] #btn::before{left:28%}
-[data-scene=crosswalk] #btn::after{right:28%}
+[data-scene=crosswalk] #btn .label{color:#17323d;font-size:3.6vmin;margin-bottom:1.6vmin}
+[data-scene=crosswalk] #btn::before,[data-scene=crosswalk] #btn::after{content:"";position:absolute;top:100%;width:2vmin;height:5.4vmin;background:#e8462f;border-bottom:1.4vmin solid #fff6e2;transform-origin:top;box-sizing:border-box}
+[data-scene=crosswalk] #btn::before{left:26%}
+[data-scene=crosswalk] #btn::after{right:26%}
 [data-scene=crosswalk] #btn.walk::before{animation:cwleg .35s ease-in-out infinite alternate}
 [data-scene=crosswalk] #btn.walk::after{animation:cwleg .35s ease-in-out infinite alternate-reverse}
 @keyframes cwleg{0%{transform:rotate(28deg)}100%{transform:rotate(-28deg)}}
-.cw-city{position:absolute;left:0;right:0;top:14%;height:20%;background:#8fa9b5;
-  clip-path:polygon(0 60%,9% 60%,9% 20%,19% 20%,19% 50%,30% 50%,30% 5%,38% 5%,38% 65%,52% 65%,52% 30%,63% 30%,63% 55%,74% 55%,74% 10%,84% 10%,84% 45%,100% 45%,100% 100%,0 100%)}
-.cw-zebra{position:absolute;left:50%;top:45%;width:96vmin;height:24%;transform:translateX(-50%);background:repeating-linear-gradient(90deg,#f2efe6 0 7vmin,transparent 7vmin 13vmin)}
-.cw-pole{position:absolute;right:7%;top:30%;height:36%;width:2vmin;background:#6d727a}
-.cw-pole.l{right:auto;left:7%}
-.cw-pole b{position:absolute;left:50%;top:40%;width:9vmin;height:9vmin;transform:translateX(-50%);background:linear-gradient(#ffd84a,#e0a412);border-radius:1.6vmin;box-shadow:0 .6vmin 0 #8f6606}
-.cw-pole b::after{content:"";position:absolute;inset:2.4vmin;border-radius:50%;background:#c4161c}
-.cw-pole b.empty{background:#3b3f46;box-shadow:inset 0 0 0 .5vmin #6d727a}
-.cw-pole b.empty::after{content:"外出中";inset:0;background:none;color:#fff;font-size:2.2vmin;display:flex;align-items:center;justify-content:center}
-.cw-cloud{position:absolute;left:30%;top:9%;width:18vmin;height:5vmin;border-radius:5vmin;background:#fff;opacity:.85;box-shadow:4vmin -2.4vmin 0 .4vmin #fff;animation:cwcloud 14s ease-in-out infinite alternate}
-.cw-cloud.b{left:66%;top:15%;scale:.7}
-@keyframes cwcloud{to{transform:translateX(9vmin)}}
-.cw-car{position:absolute;left:calc(50% - 78vmin);top:58%;font-size:14vmin;line-height:1;transform:scaleX(-1)}
-.cw-car.r{left:auto;right:calc(50% - 78vmin);top:44%;transform:none}
-@media (max-aspect-ratio:3/4){.cw-car{display:none}}
-.cw-light{position:absolute;left:4%;top:calc(30% - 8vmin);display:flex;align-items:center;gap:1.4vmin;background:#1d2026;padding:1.2vmin 1.8vmin;border-radius:1.4vmin}
-.cw-light i{width:5vmin;height:5vmin;border-radius:50%;background:#3a2020}
-.cw-light i.g{background:#35e07a;box-shadow:0 0 2vmin #35e07a}
-.cw-light.red i.r{background:#ff4a3d;box-shadow:0 0 2vmin #ff4a3d}
-.cw-light.red i.g{background:#1d3a28;box-shadow:none}
-.cw-light span{font:900 4.4vmin/1 monospace;color:#ffd84a;min-width:3vmin;text-align:center}
+.cw-side{position:absolute;top:0;left:max(-43vw,-58vmin)}
+.cw-side.r{left:min(43vw,58vmin)}
+.cw-light{position:absolute;left:max(calc(-43vw - 3vmin),-65vmin);top:-23.6vmin;display:flex;align-items:center;gap:1.4vmin;background:#17323d;padding:1.2vmin 1.8vmin;box-shadow:0 0 0 .5vmin #fff6e2}
+.cw-light i{width:5.4vmin;height:5.4vmin;border-radius:50%;background:#1f4e5f}
+.cw-light i.g{background:#58c9a0}
+.cw-light.red i.r{background:#e8462f}
+.cw-light.red i.g{background:#1f4e5f}
+.cw-light span{font:900 4.8vmin/1 monospace;color:#f2b632;min-width:3vmin;text-align:center}
 `,
 });

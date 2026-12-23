@@ -158,3 +158,70 @@ test('過關的關卡不會因為前面插入新關卡而鎖回去', () => {
   assert.equal(L.isUnlocked(prog, ['a', 'new', 'b', 'c'], 'b'), true);
   assert.equal(L.isUnlocked(prog, ['a', 'new', 'new2', 'c'], 'new2'), false);
 });
+
+test('剪報：同一種只收一張，第一次收到才算新；壞掉的存檔當作空的', () => {
+  const prog = L.loadProgress('{"stars":{"a":1},"clips":7,"overtime":"x"}');
+  assert.deepEqual([prog.stars.a, prog.clips, prog.overtime], [1, {}, 0]);
+  assert.equal(L.saveClip(prog, 'once', '舊的', 'a'), true);
+  assert.equal(L.saveClip(prog, 'once', '新的', 'b'), false);
+  assert.deepEqual(L.loadProgress(JSON.stringify(prog)).clips, { once: { text: '新的', scene: 'b' } });
+});
+
+test('加班的突發狀況：每三顆一次，看不到就不公平的關卡不會跳電', () => {
+  assert.equal(L.overtimeTwist(0, 'first', Math.random), '');
+  assert.equal(L.overtimeTwist(4, 'first', Math.random), '');
+  const roll = id => new Set([0, .4, .99].map(r => L.overtimeTwist(3, id, () => r)));
+  assert.deepEqual([...roll('first')], ['gray', 'rush', 'dark']);
+  for (const id of ['photo', 'strong', 'mirror']) assert.ok(!roll(id).has('dark') && !roll(id).has(''), id);
+});
+
+test('全世界趕時間：掉兩倍、補兩倍，前期幫忙、後期吃緊', () => {
+  for (const n of [0, 5, 30]) {
+    assert.ok(L.overtimeDrain(n, 'rush') > L.overtimeDrain(n));
+    assert.ok(L.overtimeRefill(n, 'rush') > L.overtimeRefill(n));
+    assert.equal(L.overtimeDrain(n, 'gray'), L.overtimeDrain(n));
+  }
+  const left = (n, tw) => L.overtimeRefill(n, tw) - 8 * L.overtimeDrain(n, tw);
+  assert.ok(left(3, 'rush') > left(3, ''));
+  assert.ok(left(12, 'rush') < left(12, ''));
+});
+
+test('失手之後連點，不會重複算失手；重新按住再放開才算', () => {
+  const cfg = { holdTime: 4, retractTime: 1.1, readyLimit: 4 }, s = L.createReach();
+  const run = (hold, secs) => { for (let i = 0; i < secs * 60; i++) L.step(s, hold, 1 / 60, cfg); };
+  run(true, 2);
+  assert.equal(L.release(s), 'fail');
+  assert.equal(L.release(s), null);   // 同一格之內又按又放
+  for (let i = 0; i < 3; i++) { run(false, .08); run(true, .05); assert.equal(L.release(s), null); }
+  run(true, .5);
+  assert.equal(L.release(s), 'fail');
+  // 場景判定失手並強迫放開之後，縮回去之前都不再算
+  run(true, .5); s.locked = true;
+  assert.equal(L.release(s), null);
+  run(true, .3);
+  assert.equal(L.release(s), null);
+  run(true, .6);
+  assert.equal(L.release(s), 'fail');   // 手還沒縮完，但又認真按住了
+  run(false, 2); run(true, 1);
+  assert.equal(L.release(s), 'fail');
+});
+
+test('等太久、手自己縮回去的瞬間點下去，不會再多算一次失手', () => {
+  const cfg = { holdTime: 1, retractTime: 1.1, readyLimit: 1 }, s = L.createReach();
+  while (s.state !== 'ready') L.step(s, true, 1 / 60, cfg);
+  L.release(s);
+  while (!L.step(s, false, 1 / 60, cfg).includes('tired'));
+  for (let i = 0; i < 9; i++) L.step(s, true, 1 / 60, cfg);
+  assert.equal(L.release(s), null);
+});
+
+test('加班直播：越後面耐心掉越快但有上限，頭銜只升不降', () => {
+  assert.equal(L.overtimeRate(0), 1);
+  assert.ok(L.overtimeRate(5) > L.overtimeRate(4));
+  assert.equal(L.overtimeRate(20), L.overtimeRate(99));
+  // 完全不失手、每關花 8 秒的人，也會在 12～40 顆之間結束
+  let patience = 100, n = 0;
+  while (n < 200 && (patience -= 8 * L.overtimeDrain(n)) > 0) patience = Math.min(100, patience + L.overtimeRefill(n++));
+  assert.ok(n >= 12 && n <= 40, `撐了 ${n} 顆`);
+  assert.equal(new Set([0, 3, 6, 10, 15].map(L.overtimeRank)).size, 5);
+});

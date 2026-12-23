@@ -73,6 +73,7 @@
   S.giggle = () => { for (let i = 0; i < 4; i++) voice({ f0: 520, f1: 600, dur: .09, vowel: 'i', delay: i * .11, vol: .25 }); };
   S.thump = () => tone('sine', 160, 45, .35, .9);
   S.boing = () => tone('triangle', 300, 900, .25, .4);
+  S.zap = () => { for (let i = 0; i < 5; i++) setTimeout(() => tone('sawtooth', i % 2 ? 90 : 1400, i % 2 ? 1100 : 70, .07, .22), i * 60); };
   S.ding = () => { tone('sine', 1320, 1300, .8, .4); };
   S.replay = () => tone('triangle', 700, 220, .25, .2);
   S.clap = () => {   // 打拍子：一下鼓加一下掌聲

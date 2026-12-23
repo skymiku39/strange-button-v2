@@ -3,40 +3,60 @@
 「全世界在等一顆奇怪的按鈕」網頁小遊戲的第二版：關卡制，每關一個情境。場景架構來自 `D:\github\press-it-now`，再加上 V2 原型的瞄準與耐心值，以及選關、星級、進度儲存。整個遊戲包在「全球直播」裡：全世界在看玩家剛剛做的操作。
 
 ## 指令
-- 執行：直接用瀏覽器開 `index.html`；`index.html?scene=<id>` 跳過標題與選關直接進某關（不管有沒有解鎖）。
+- 執行：直接用瀏覽器開 `index.html`；`index.html?scene=<id>` 跳過標題與選關直接進某關（不管有沒有解鎖）；`index.html?overtime=1` 直接進加班直播。
 - 測試：`pnpm test`（等同 `node --test "tests/*.test.js"`；寫成 `node --test tests/` 在 Node 24 會失敗）
 
 ## 結構
 - `js/logic.js`：不碰 DOM 的純邏輯（伸手狀態機、瞄準判定、星級、進度、倒數文字、節奏），瀏覽器掛在 `window.Logic`、Node 用 `require`。測試只測這個檔、`commentary.js`，以及每一關的資料有沒有齊全（`tests/scenes.test.js`）。
 - `js/audio.js`：Web Audio 合成的群眾聲音、音效與配樂（`window.Sfx`），沒有音效檔。
 - `js/commentary.js`：直播的播報邏輯，不碰 DOM（`window.Commentary`，Node 可 `require`）：操作紀錄、快訊與各地反應的句子、結算的頭條與回顧。
-- `js/broadcast.js`：直播畫面（`window.Live`）：觀看人數、快訊列、各地連線、慢動作重播小窗。
-- `js/engine.js`：手、群眾、泡泡、耐心值、關卡流程（title → select → intro → play ⇄ paused → result / over，最後一關之後是 ending）（`window.PIN`）。
+- `js/broadcast.js`：直播畫面（`window.Live`）：觀看人數、REC 時碼與取景框、彈幕、快訊列、各地連線、慢動作重播小窗。
+- `js/art.js`、`css/riso.css`：復古印刷畫風（`window.Art`），圖全部是程式寫的 SVG。`style.css` 管版面與動作，`riso.css` 管顏色與形狀。
+- `js/engine.js`：手、群眾、泡泡、耐心值、關卡流程（title → select → intro → play ⇄ paused → result / over，最後一關之後是 ending；另有 album 剪報簿）（`window.PIN`）。
 - `js/scenes/*.js`：每關一個檔，呼叫 `PIN.register({...})`。
 - `index.html`：依序載入上面的檔案，**`<script>` 的順序就是關卡順序**。
+- 加班直播：`engine.js` 的 `run`（一般關卡是 null），過關走 `runNext` 不出結算卡。耐心流失、回補與頭銜在 `logic.js` 的 `overtime*`，測試會確認完全不失手、每顆花 8 秒的人撐不過 40 顆（更快的人可以撐更久）。突發狀況（`run.twist`）每三顆一次，「跳電」共用停電關的 `.bo-dark`；看不到全貌就不公平的新關卡要加進 `NO_DARK`。網址加 `&twist=dark&id=first` 可以指定。
+- 剪報簿：頭條清單是 `commentary.js` 的 `HEADLINES`，由上往下第一個符合的上報；`own: true` 的由關卡 `onPress` 回傳 `clip`（編號）與 `headline`。編號存進玩家的進度，不要改名。「做成報紙」是 `Art.newspaper` 排成 SVG 再畫進 canvas 存 PNG，不連網。
 - `prototype.html`：關卡制之前的單檔原型，不再維護。
 
 ## 場景欄位
 `PIN.register` 收的物件：
-- 必要：`id`、`title`、`color`（選關與結尾小按鈕的顏色）、`music`（配樂，格式寫在 `audio.js` 的「配樂」段；`bass`、`lead` 每半拍一格）。
+- 必要：`id`、`title`、`props(A)`、`buttonArt(A)`、`eye`、`music`（配樂，格式寫在 `audio.js` 的「配樂」段；`bass`、`lead` 每半拍一格）。
 - 直播：`live: { who, place }`，播報裡伸過去的東西（手、貓掌、筷子）與地點。
-- 外觀：`subtitle`、`bg`（CSS background）、`props`（插進 `#props` 的 HTML）、`css`（字串，註冊時注入；用 `[data-scene=<id>]` 改按鈕造型與位置）、`button.label`、`tool: { tip: 表情符號, kind }`（`#arm` 會加上 `tool-<kind>` class）。
-- 群眾：`crowd: { faces: {idle,bored,hope,ready,sad,cheer}, body: false, hues, sat, light, ownFaces }`、`lines`（同樣幾種心情再加 `tired`、`angry`、`miss`、`leave`）、`chant`、`voicePitch`、`confetti`。
-- 節奏：`holdTime`、`retractTime`、`readyLimit`（秒）；`patience: { drain, failCost, tiredCost, missDrain }`（預設 3／10／12／1.5）。
-- 關卡：`aim: true` 讓手改由玩家左右控制，沒對準時手只能伸到 86%；`bonus: { label, check(ctx) }` 是第三顆星的挑戰，在 `onPress` 之後判定。
+- 外觀：`subtitle`、`at`（場景錨點的高度 %，要和按鈕中心一致）、`props(A)`（回傳插進 `#props` 的 HTML，座標以錨點為原點；`A` 就是 `Art`）、`buttonArt(A)`（回傳 `{ box, svg }`，原點是按鈕中心；選關與結尾的小圖也用它）、`eye: [x, y, 半徑]`、`css`（字串，註冊時注入；用 `[data-scene=<id>]` 改 `#btnWrap` 的位置與大小，那也是判定範圍）、`button.label`、`tool`（`Art` 裡的畫法名稱：`hand`（預設）、`paw`、`chopsticks`、`claw`，接觸點在原點）。
+- 前景：`front(A)`（可省略）畫在按鈕前面、手後面，用來擋住按鈕（博物館的展示台）；`buttonArt` 可加 `thumb` 指定小圖的取景範圍；`bg` 是背景圖蓋不到時的底色。
+- 群眾：`crowd`（`Art` 裡的畫法名稱：`person`（預設）、`cat`、`pigeon`、`mission`）、`lines`（同樣幾種心情再加 `tired`、`angry`、`miss`、`leave`）、`chant`、`voicePitch`。
+- `waits: true`：本來就要停在按鈕上等時機的關卡（跨年、拍照、老師說、安可），直播不播「為什麼不按」。
+- 節奏：`rest`（手平常停在按鈕上方幾 vmin，預設停在畫面上緣）、`holdTime`、`retractTime`、`readyLimit`（秒）；`patience: { drain, failCost, tiredCost, missDrain }`（預設 3／10／12／1.5）。
+- 關卡：`aim: true` 讓手改由玩家左右控制，沒對準時手只能伸到 86%，加上 `mirror: true` 則左右相反，加上 `auto: true` 則玩家不能拖動、由場景用 `ctx.steer(px)` 決定手的位置（夾娃娃機）；`bonus: { label, check(ctx) }` 是第三顆星的挑戰，在 `onPress` 之後判定。
 - 特殊規則：`tip`（標題卡上的提示）；`creep: true` 放開不算失手，手停在半空慢慢縮（公車、火箭）；`secret: true` 沒對準時不報方向，避免洩漏答案（販賣機）；`quiet: true` 群眾不出聲、不播報發呆（最後一關）；`cheer: false` 按下時不歡呼（用 `ctx.mood` 指定群眾心情）；`beat: true` 碰到按鈕後不自動喊口號。
 - 多次點擊：`onTap(ctx)` 在手停在按鈕上、玩家每點一下時呼叫，回傳 true 才真的按下（跨年倒數用來擋掉不是 0 的點擊）；沒按完時用 `ctx.stay()` 重新計算停留時間（安可）。
 - 按下後的全螢幕演出：把 class 含 `fx` 的元素加進 `ctx.stage`，換場時引擎會移除；`onPress` 的 `delay` 超過 3000 時玩家可以點一下跳過，所以計時器裡要先檢查 `isConnected`。
-- 行為：`init(ctx)`、`setupPerson(person, ctx)`、`update(ctx, dt)`（每幀，標題卡與結算時也會跑）、`onPress(ctx)` 回傳 `{ html, delay, headline }`（`headline` 可省略，用來取代自動產生的全球頭條）。
+- 行為：`init(ctx)`、`setupPerson(person, ctx)`、`update(ctx, dt)`（每幀，標題卡與結算時也會跑）、`onPress(ctx)` 回傳 `{ html, delay, headline, clip }`（後兩個可省略，用來取代自動產生的全球頭條）。
+- `ctx.busy()`：現在輪不到玩家動手，不算發呆。`auto` 的關卡失手後，手完全收回去之前的長按都不算。前景（`front`）裡會動的元素加 class `mv`，慢動作重播才會跟著錄。
+- `ctx.touch()`：按鈕自己來碰手，直接算碰到（博物館）。
 - `update` 裡可以改 `ctx.off.{x,y,s,r}`（按鈕位移、縮放、旋轉）；每幀設定 `ctx.speed`（0 = 手暫停）與 `ctx.jitter`；`ctx.nudge(-0.3)` 把手推回去；`ctx.fail()` 加 `ctx.lock()` 是「失手並強迫放開」。場景自己的事件用 `ctx.report(kind, facts)` 告訴直播（種類是 `commentary.js` 的 `NEWS`；`nudge` 會自動報 `slip`，第二個參數給 `null` 就不報）。可讀 `ctx.playing`（標題卡與結算時為 false）、`ctx.fails`、`ctx.patience`、`ctx.onTarget`（瞄準關卡裡手是否對準）。
+
+## 畫風（復古印刷）
+- 不用表情符號與漸層（`tests/scenes.test.js` 會擋表情符號）。顏色只用 `Art.C`；陰影用網點（`url(#dk)`、`Art.shaded`、`--art-dots`）；邊緣歪斜靠 `rough` 濾鏡。
+- 會用到濾鏡的圖一律經過 `Art.put`、`Art.back` 或 `Art.icon` 變成 `<img>`，瀏覽器只算一次。不要把濾鏡直接掛在會動的元素上，要動就動外面那層。
+- 效能：樣式不要用 `:has()`，改在 `#stage` 掛 class（停電用 `ctx.darken()`／`ctx.lightUp()` 掛 `indark`）；每一格都會變的文字用 `setText` 原地改字。兩者曾讓整個舞台每一格重算，降速 4 倍時只剩 18 fps。
+- 座標 1 單位 = .125vmin（樣張是 1280×800），CSS 尺寸照這個比例換算。背景用 `Art.back`，範圍 ±1000，直式與寬螢幕都蓋得滿。
+- 關卡檔在測試裡沒有 `Art` 也要能載入，所以 `Art` 只能在函式裡用（`props(A)`、`buttonArt(A)`、`onPress` 裡的 `window.Art`）。
+- 表情由 `data-mood` 切換，每種心情各有一張嘴（`.m.idle` 等）。小圖示在 `ICON`：`Art.icon(名稱)`，結算大圖用 `Art.pic(名稱)`。
+- 結算卡是米白色，白色的東西要有底色（`Art.pic` 已經墊了圓底）。
+
+## 直播畫面
+- 彈幕只跑上緣三排，排在道具之後、按鈕與手之前，兩側淡出；按下的那一刻才整片洗版。`quiet` 的關卡沒有彈幕，暫停選單可以關掉，系統設定減少動態時也不跑。
+- 彈幕的句子在 `commentary.js`：`CHAT` 是閒聊、`REACT` 是事件反應、`ECHO` 把玩家的數字刷出來。關卡有 `lines.ready` 或 `chant` 時會取代「按！」這類催促，才不會誤導要等時機的關卡。
+- 手碰到按鈕時取景框變紅（`#live.tally`）。耐心值畫成電池，低於三成會閃。
 
 ## 慣例
 - 不用打包工具與 ES module：`file://` 開啟時瀏覽器擋 module，所以全部用一般 `<script>` 與全域物件。
 - 「每一顆按鈕都有同一隻眼睛」是貫穿所有關卡的設定，新關卡保留 `.eye`，只調位置大小。
-- 群眾臉的表情符號要用「臉」，不要放手勢（🙏、🤞 會變成頭是一隻手）。
 - 瞄準關卡裡按鈕跳開時，不要再用 `nudge` 把手推回去：玩家本來就得重新對準。
 - 新情境的按鈕要「在普通的地方，只有它不對勁」：旁邊看得到正常的同類、一關只怪一件事、怪要影響按法、按下去的結果回應它的怪。
-- 各關的怪：第一關刻意什麼都不怪（只教操作）、跨年倒數要等到 0（「1～～」拖多久是隨機的）、歷史性的一刻抓時機（照片一定拍壞：大臉或鏡頭蓋，然後開戰；國家虛構）、安可跟節奏點六下、微波爐的「開」是老鼠（躲洞，要守著）、公車鈴在睡覺、販賣機的混在飲料裡、過馬路的長了腳、火箭的是滷蛋（按太久筷子會抖到滑掉）、最後一關有話要說。新關卡不要重複。
+- 各關的怪：第一關刻意什麼都不怪（只教操作）、跨年倒數要等到 0（「1～～」拖多久是隨機的）、歷史性的一刻抓時機（照片一定拍壞：大臉或鏡頭蓋，然後開戰；國家虛構）、安可跟節奏點六下、大力士會頂回來（要連點壓過它）、老師說要忍住假口令、微波爐的「開」是老鼠（躲洞，要守著）、公車鈴在睡覺、販賣機的混在飲料裡、停電的開關怕黑（只看得到手電筒照到的地方）、過馬路的長了腳、夜市的躲在杯子裡（等太久會自己偷看）、鏡子裡左右相反、電流急急棒要穿過鐵條、夾娃娃機的戴著耳朵假裝是娃娃（沒夾到會自己跳過來）、博物館的很怕生（手停住它才會過來）、火箭的是滷蛋（按太久筷子會抖到滑掉）、最後一關有話要說（會提起玩家真的上過的兩則頭條）。新關卡不要重複。
 - 播報只講玩家真的做過的事，數字（公分、秒數、次數）都從操作紀錄來，不要寫死或編造。新增播報種類要同時加 `NEWS` 與 `REACT`。
 
 - 玩家要照拍子或數字點的關卡（跨年倒數、安可），配樂不能有自己的節奏：前者只用長音，後者由 `update` 照拍子打。
@@ -44,6 +64,6 @@
 - 轉場一律用 `transitionTo`（眼皮闔上再張開），畫面要在它的 callback 裡換。
 
 ## 注意事項
-- 重播小窗用 `cloneNode` 複製 `#props`、`#btnWrap`、`#arm`，所以頁面上會有重複的 id；`#live` 必須排在原本的元素後面，`querySelector` 才會先找到現場那一份。
+- 重播小窗用 `cloneNode` 複製 `#props`、`#btnWrap`、`#front`、`#arm`，所以頁面上會有重複的 id；`#live` 必須排在原本的元素後面，`querySelector` 才會先找到現場那一份。
 - 進度存在 localStorage 的 `strange-button-v2-progress`，聲音與配樂的開關在 `strange-button-v2-settings`。
 - 無頭 Chrome 截圖時 CSS transition 可能停在一半，看起來像遮罩沒消失；驗證畫面用 `?scene=` 並等標題卡結束。

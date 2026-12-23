@@ -13,7 +13,7 @@
    * pressed：已按下，等場景結束
    */
   function createReach() {
-    return { state: 'idle', p: 0, readyT: 0, idleT: 0, locked: false, quiet: false };
+    return { state: 'idle', p: 0, readyT: 0, idleT: 0, locked: false, quiet: false, wait: false, held: 0 };
   }
 
   // cfg: { holdTime, retractTime, readyLimit }；speed 是場景給的速度倍率（0 = 暫停）
@@ -21,6 +21,7 @@
   function step(s, holding, dt, cfg, speed, cap) {
     const ev = [];
     const eff = holding && !s.locked;
+    s.held = eff ? s.held + dt : 0;   // 這一次按了多久
     if (speed === undefined) speed = 1;
     if (cap === undefined) cap = 1;
     if (s.state === 'idle') {
@@ -28,28 +29,33 @@
       if (eff) { s.state = 'reaching'; ev.push('start'); }
     }
     if (s.state === 'reaching') {
+      if (s.quiet && s.held > .5) { s.quiet = false; ev.push('again'); }   // 手還沒縮完又認真按住：算新的一次出手
       if (eff) {
         if (s.p < cap) s.p = Math.min(cap, s.p + dt / cfg.holdTime * speed);
         if (s.p >= 1) { s.p = 1; s.state = 'ready'; s.readyT = 0; ev.push('ready'); }
       } else {
         s.p -= dt / cfg.retractTime;
-        if (s.p <= 0) { s.p = 0; s.state = 'idle'; s.idleT = 0; s.quiet = false; ev.push('idle'); }
+        if (s.p <= 0) { s.p = 0; s.state = 'idle'; s.idleT = 0; s.quiet = s.wait = false; ev.push('idle'); }
       }
     } else if (s.state === 'ready') {
       s.readyT += dt;
       if (s.readyT > cfg.readyLimit) {
         s.state = 'reaching';
         if (holding) s.locked = true; // 要放開再重按，不然手會立刻又伸回去
+        else s.quiet = true;          // 正要點下去的那一下，不能算成又失手一次
         ev.push('tired');
       }
     }
     return ev;
   }
 
-  // 放開時呼叫；手伸到一半被放開會回傳 'fail'
+  // 放開時呼叫；手伸到一半被放開會回傳 'fail'。
+  // 失手之後、手還在縮回去的時候連點幾下，不會一直重複算失手
   function release(s) {
-    if (s.locked) { s.locked = false; return null; }
-    if (s.state === 'reaching' && s.p > 0.1 && !s.quiet) return 'fail';
+    const held = s.held;
+    s.held = 0;   // 連點可能快到兩次放開之間沒有任何一格
+    if (s.locked) { s.locked = false; if (s.state === 'reaching') s.quiet = true; return null; }
+    if (s.state === 'reaching' && s.p > 0.1 && held > .12 && !s.quiet) return 'fail';
     return null;
   }
 
@@ -129,14 +135,34 @@
   function loadProgress(raw) {
     try {
       const o = JSON.parse(raw || '{}');
-      return { stars: o && o.stars && typeof o.stars === 'object' ? o.stars : {} };
-    } catch (e) { return { stars: {} }; }
+      const obj = v => v && typeof v === 'object' ? v : {};
+      return { stars: obj(o && o.stars), clips: obj(o && o.clips), overtime: (o && +o.overtime) || 0 };
+    } catch (e) { return { stars: {}, clips: {}, overtime: 0 }; }
   }
   function saveStars(prog, id, stars) {
     const before = prog.stars[id] || 0;
     prog.stars[id] = Math.max(before, stars);
     return prog.stars[id] > before;
   }
+  // 剪報：同一種頭條只收一張，內容換成最新的。第一次收到時回傳 true
+  function saveClip(prog, key, text, scene) {
+    const fresh = !prog.clips[key];
+    prog.clips[key] = { text, scene };
+    return fresh;
+  }
+  // 加班直播：耐心整場共用，越後面大家越沒耐心
+  const overtimeRate = n => 1 + Math.min(n, 20) * .07;
+  // 加班時就算手沒停，耐心也會一直流失（每秒），按下去補回一些，補得越來越少
+  const overtimeDrain = (n, twist) => .9 * overtimeRate(n) * (twist === 'rush' ? 2 : 1);
+  const overtimeRefill = (n, twist) => Math.max(6, 16 - n * .6) * (twist === 'rush' ? 2 : 1);
+  // 突發狀況：每按三顆，下一顆就出一次。跳電後看不到就不公平的關卡不會跳電
+  const NO_DARK = ['blackout', 'photo', 'bus', 'concert', 'crosswalk', 'vending', 'wire', 'microwave', 'strong', 'mirror', 'cups', 'claw'];
+  function overtimeTwist(n, id, rng) {
+    if (!n || n % 3) return '';
+    const list = ['gray', 'rush'].concat(NO_DARK.includes(id) ? [] : ['dark']);
+    return list[Math.floor(rng() * list.length)];
+  }
+  const overtimeRank = n => n < 3 ? '實習按鈕員' : n < 6 ? '正職按鈕員' : n < 10 ? '資深按鈕員' : n < 15 ? '按鈕部主管' : '全世界的希望';
   function isUnlocked(prog, order, id) {
     const i = order.indexOf(id);
     if (i < 0) return false;
@@ -148,5 +174,5 @@
   }
 
   return { createReach, step, release, press, nudge, shuffle, createDeck, draw, stretchCountdown, zeroCountdown, beatOffset,
-           aligned, calcStars, loadProgress, saveStars, isUnlocked, totalStars };
+           aligned, calcStars, loadProgress, saveStars, saveClip, overtimeRate, overtimeDrain, overtimeRefill, NO_DARK, overtimeTwist, overtimeRank, isUnlocked, totalStars };
 });

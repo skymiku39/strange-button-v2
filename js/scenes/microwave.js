@@ -2,28 +2,37 @@
 // 「開」是一隻老鼠：貓掌靠近就躲進洞裡，要按住守在洞口等它出來；碰到之後也只有一下下可以按。
 PIN.register({
   id: 'microwave',
-  color: '#918a9b',
   music: { bpm: 104, root: 196, bass: [0, null, null, 0, null, null, -2, null, -4, null, null, -4, null, -5, null, null], lead: [null, null, 12, null, 11, null, 12, null, null, null, 8, null, 7, null, 6, null], amb: [130, .3] },
   title: '微波爐的最後一秒',
   subtitle: '全世界的貓都在等。可是「開」是一隻老鼠。',
   tip: '它躲進洞裡時不要放開，守著；它一出來就快按',
   readyLimit: 9,   // 等太久會先躲回去，不會用到
   live: { who: '貓掌', place: '一台微波爐' },
-  bg: 'linear-gradient(#2b2433 0%,#3b3140 58%,#6b5641 58%,#54432f 100%)',
-  props: '<div class="mw-tile"></div><div class="mw-shelf"><i>🐟</i><i>🥫</i><i>🫖</i><i>🪴</i></div><div class="mw"><div class="mw-win"><div class="mw-food">❓</div></div><div class="mw-side"><div class="mw-disp">0:01</div><div class="mw-keys"><b>解凍</b><b>加熱</b><b>爆米花</b><i class="mw-hole"></i></div></div></div>',
+  tool: 'paw',
+  crowd: 'cat',
+  at: 44,          // 場景錨點與按鈕中心的高度（%）
+  eye: [0, -8, 19],
+  buttonArt: A => ({
+    box: [-58, -66, 128, 116],
+    svg: A.line('M36 30 C64 34 62 12 74 22', 6, A.C.red) + A.oval(-30, -38, 21, 21, '#b9ae97') + A.oval(-30, -38, 12, 12, A.C.red) + A.oval(32, -38, 21, 21, '#b9ae97') + A.oval(32, -38, 12, 12, A.C.red)
+      + A.shaded('M-42 0 C-42 -56 42 -56 42 0 C42 54 -42 54 -42 0Z', '#b9ae97', 14) + A.line('M-28 18 L-54 14 M-28 24 L-52 30', 3),
+  }),
+  props(A) {
+    const C = A.C, key = (x, y, t) => A.shaded(`M${x - 41} ${y} a41 41 0 1 0 82 0 a41 41 0 1 0 -82 0`, C.paper, x + 14) + A.text(x, y + 8, 22, t);
+    let tiles = '';
+    for (let i = -1000; i < 1000; i += 92) tiles += A.line(`M${i} -1000 V160`, 4, C.sea);
+    for (let j = -968; j < 160; j += 92) tiles += A.line(`M-1000 ${j} H1000`, 4, C.sea);
+    return A.back(A.box(-1000, -1000, 2000, 2000, C.teal) + tiles + A.box(-1000, 146, 2000, 900, C.wood) + A.box(-1000, 146, 2000, 14, C.ink) + A.box(-1000, 160, 2000, 22, C.yellow)
+      + A.box(-286, -196, 292, 14, C.ink) + A.iconAt('fish', -240, -224, 66) + A.iconAt('can', -166, -230, 62) + A.iconAt('pot', -92, -224, 66) + A.iconAt('plant', -22, -230, 70)
+      + A.shaded(A.rrect(-280, -152, 560, 304, 16), C.red, 236) + A.box(-258, 148, 60, 16, C.ink) + A.box(198, 148, 60, 16, C.ink)
+      + A.box(-258, -130, 306, 260, C.ink, 8) + A.box(-242, -114, 274, 228, C.yellow, 4) + '<rect x="-242" y="-114" width="274" height="228" fill="url(#dr)" opacity=".7"/>' + A.oval(-105, 84, 104, 17, C.wood)
+      + key(110, -1, '解凍') + key(210, -1, '加熱') + key(110, 89, '爆米花') + A.oval(210, 89, 44, 44, C.night) + A.oval(210, 94, 34, 34, C.ink))
+      + `<div class="mw-food">${A.icon('question')}</div><div class="mw-disp">0:01</div>`;
+  },
   button: { label: '開' },
   bonus: { label: '12 秒內抓到它', check: c => c.t < 12 },
-  tool: { tip: '🐾', kind: 'paw' },
   voicePitch: 2.2,
   chant: '喵！',
-  confetti: ['🐟', '✨', '🐾'],
-  crowd: {
-    hues: [28, 32, 36, 0], sat: 50, light: 52,
-    faces: {
-      idle: ['🐱', '😺'], bored: ['😾', '😿', '🐱'], hope: ['😺', '😸'],
-      ready: ['😼', '🙀'], sad: ['😿', '😾'], cheer: ['😹', '😻', '😸'],
-    },
-  },
   lines: {
     bored: ['喵～', '（尾巴拍地板）', '喵嗚……', '（盯著洞口）', '那一秒怎麼這麼久', '（伸懶腰）', '喵？'],
     hope: ['喵？', '喵喵…', '（耳朵豎起來）'],
@@ -75,8 +84,9 @@ PIN.register({
       if (c.state === 'ready' && c.readyT > 1.8) {
         hide(c.rnd(1.2, 1.8));
         c.btnSay('吱！！');
-        c.report('hide');
+        c.report('hide', { held: c.holding });
         c.nudge(-.25, null);
+        if (!c.holding) c.lock();
         c.chorus('sad', 4);
         c.setHint(c.holding ? '又躲回去了……按住守著' : '又躲回去了！再長按一次');
       }
@@ -90,41 +100,22 @@ PIN.register({
   onPress(c) {
     c.sfx.ding();
     const r = c.pick([
-      { e: '🔘', t: '叮！裡面是一顆更小的按鈕，也有老鼠耳朵。' },
-      { e: '🧀', t: '叮！裡面是一塊起司。原來它在幫自己熱宵夜。' },
-      { e: '🫙', t: '叮！裡面空空的。它已經先吃完了。所有的貓一起轉頭看它。' },
+      { e: 'button', t: '叮！裡面是一顆更小的按鈕，也有老鼠耳朵。' },
+      { e: 'cheese', t: '叮！裡面是一塊起司。原來它在幫自己熱宵夜。' },
+      { e: 'jar', t: '叮！裡面空空的。它已經先吃完了。所有的貓一起轉頭看它。' },
     ]);
     const food = c.$('.mw-food');
-    if (food) food.textContent = r.e;
+    if (food) food.innerHTML = window.Art.icon(r.e);
     const disp = c.$('.mw-disp');
     if (disp) disp.textContent = '0:00';
-    return { html: `<div class="big-emoji">${r.e}</div><b>${r.t}</b>` };
+    return { html: `${window.Art.pic(r.e)}<b>${r.t}</b>` };
   },
   css: `
-.mw-tile{position:absolute;left:0;right:0;top:0;height:58%;background:repeating-linear-gradient(90deg,transparent 0 11vmin,rgba(255,255,255,.05) 11vmin 11.5vmin),repeating-linear-gradient(0deg,transparent 0 11vmin,rgba(255,255,255,.05) 11vmin 11.5vmin)}
-.mw-shelf{position:absolute;left:calc(50% - 34vmin);top:12%;width:34vmin;display:flex;justify-content:space-around;font-size:7vmin;line-height:1.05;border-bottom:1.4vmin solid #7a5a3c}
-.mw-shelf i{font-style:normal}
-.mw{position:absolute;left:50%;top:44%;width:70vmin;height:38vmin;transform:translate(-50%,-50%);
-  background:linear-gradient(#e9e4dc,#c9c2b6);border-radius:2.4vmin;box-shadow:0 1.4vmin 0 #8d8578;display:flex;padding:2.4vmin;gap:2.4vmin}
-.mw-win{flex:1;border-radius:1.4vmin;background:radial-gradient(ellipse at 50% 60%,#ffd27a,#c07a2a 60%,#5b3a14);
-  display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 .8vmin #3b2a1a}
-.mw-food{font-size:11vmin;animation:mwspin 3s linear infinite}
+.mw-food{position:absolute;left:-13.1vmin;top:-.4vmin;width:0;height:0}
+.riso .mw-food img{width:17vmin;left:-8.5vmin;top:-8.5vmin;animation:mwspin 3s linear infinite}
 @keyframes mwspin{to{transform:rotateY(360deg)}}
-.mw-side{width:25vmin;position:relative}
-.mw-keys{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:1fr 1fr;gap:1.4vmin;justify-items:center}
-.mw-keys b,.mw-hole{width:11vmin;height:11vmin;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:2.4vmin}
-.mw-keys b{background:radial-gradient(circle at 40% 35%,#fff,#d4cdc1 60%,#9c9487);box-shadow:0 .7vmin 0 #6f685d;color:#4a4339}
-.mw-hole{background:radial-gradient(circle at 50% 40%,#0c0805 55%,#3b2a1a)}
-.mw-disp{font:900 4.6vmin/1 monospace;color:#7dff9a;background:#0d1a10;border-radius:1vmin;padding:1vmin 0;text-align:center}
+.mw-disp{position:absolute;left:7.6vmin;top:-16.2vmin;width:25vmin;font:900 5vmin/1 monospace;color:#f2b632;background:#17323d;padding:1.1vmin 0;text-align:center}
 [data-scene=microwave] #btnWrap{left:calc(50% + 26.3vmin);top:calc(44% + 11.1vmin);width:11vmin;height:11vmin}
-[data-scene=microwave] #btn{background:radial-gradient(circle at 40% 35%,#c9c4cf,#918a9b 60%,#625b6d);border-radius:50%;
-  box-shadow:0 .7vmin 0 #453f4e,0 0 calc(1vmin + var(--glow)*6vmin) calc(var(--glow)*2vmin) rgba(255,220,120,.8)}
-[data-scene=microwave] #btn::before{content:"";position:absolute;left:-1.4vmin;top:-2.4vmin;width:5.4vmin;height:5.4vmin;border-radius:50%;background:radial-gradient(circle,#f3b6c0 45%,#918a9b 50%);
-  box-shadow:8.4vmin 0 0 -.1vmin #918a9b}
-[data-scene=microwave] #btn::after{content:"";position:absolute;left:92%;top:62%;width:7vmin;height:5vmin;border:.8vmin solid transparent;border-bottom-color:#e39aa8;border-radius:50%}
-[data-scene=microwave] #btn .label{color:#fff;text-shadow:none;font-size:2.6vmin;margin-bottom:6%}
-[data-scene=microwave] .eye{top:40%;width:4.4vmin;height:4.4vmin;margin:-2.2vmin 0 0 -2.2vmin}
-[data-scene=microwave] .pupil{width:2vmin;height:2vmin;margin:-1vmin}
-#arm.tool-paw .sleeve{background:repeating-linear-gradient(0deg,#e9973f 0 14px,#c9762a 14px 22px);border-radius:0 0 40% 40%;box-shadow:none}
+[data-scene=microwave] #btn .label{color:#17323d;font-size:2.7vmin;margin-bottom:.9vmin}
 `,
 });

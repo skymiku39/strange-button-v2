@@ -2,15 +2,29 @@
 // 這一關放開不算失手，手會停在半空慢慢往回縮（creep）。
 PIN.register({
   id: 'bus',
-  color: '#f1a832',
   music: { bpm: 100, root: 174.6, bass: [0, null, null, null, null, null, -5, null, null, null, null, null], lead: [12, null, 7, null, 9, null, 7, null, 4, null, null, null], amb: [160, .45] },
   title: '公車下車鈴',
   subtitle: '全車的人都要下車。可是鈴睡著了。',
   tip: '它睜開眼睛時，放開不要動；閉上眼睛再繼續伸',
   live: { who: '手', place: '一輛停不下來的公車' },
-  bg: 'linear-gradient(#e8e2d0 0 12%,#cfd8d6 12% 62%,#7c8c8a 62%,#5e6b6a 100%)',
-  props: `<div class="bs-win"><i></i></div><div class="bs-win r"><i></i></div><div class="bs-rail"></div><div class="bs-straps">${'<i></i>'.repeat(6)}</div><div class="bs-seats"></div>
-    <div class="bs-pole a"><b>下車</b></div><div class="bs-pole"></div><div class="bs-pole c"><b>下車</b></div>`,
+  at: 47,          // 場景錨點與按鈕中心的高度（%）
+  eye: [0, -10, 26],
+  buttonArt: A => ({
+    box: [-100, -142, 216, 242],
+    svg: A.oval(0, 6, 88, 88, A.C.ink) + A.oval(0, 0, 86, 86, A.C.yellow) + A.shaded('M-70 0 a70 70 0 1 0 140 0 a70 70 0 1 0 -140 0', A.C.red, 26)
+      + A.path('M-52 -50 C-30 -120 40 -140 92 -100 C70 -98 62 -84 58 -44 C24 -66 -20 -66 -52 -50Z', A.C.teal) + A.line('M-22 -86 C0 -96 24 -92 44 -76 M14 -116 C34 -114 50 -106 58 -92', 8, A.C.paper) + A.line('M-54 -46 C-20 -64 24 -64 60 -42', 15, A.C.paper) + A.oval(94, -96, 14, 14, A.C.paper),
+  }),
+  props(A) {
+    const C = A.C, town = off => A.box(off, -10, 640, 90, C.teal) + [40, 200, 330, 500].map((x, i) => A.box(off + x + 24, -40, 9, 50, C.ink) + A.oval(off + x + 28, -62, 34 + i * 3, 38, C.sea)).join('') + A.box(off + 110, -80, 70, 80, C.wood) + A.path(`M${off + 100} -80 L${off + 145} -118 L${off + 190} -80Z`, C.red) + A.box(off + 410, -110, 60, 110, C.wood);
+    const view = side => `<div class="bs-view ${side}">` + A.put([0, -160, 1280, 240], A.box(0, -160, 1280, 240, C.sand) + A.oval(330, -100, 34, 34, C.red) + A.oval(970, -100, 34, 34, C.red) + town(0) + town(640), 'bs-land') + '</div>';
+    const bell = x => A.oval(x, 40, 42, 42, C.ink) + A.oval(x, 36, 40, 40, C.yellow) + A.oval(x, 36, 31, 31, C.red) + A.text(x, 44, 21, '下車', C.paper);
+    const pole = x => A.shaded(`M${x - 9} -288 H${x + 9} V1000 H${x - 9}Z`, C.yellow, x + 2);
+    const seat = x => A.shaded(A.rrect(x, 122, 118, 170, 16), C.sea, x + 80) + A.box(x + 14, 136, 90, 26, C.paper, 6);
+    return A.back(A.box(-1000, -1000, 2000, 2000, C.cream) + A.box(-1000, -1000, 2000, 690, C.red) + A.box(-1000, -318, 2000, 10, C.ink) + A.box(-1000, 96, 2000, 900, C.wood) + A.box(-1000, 92, 2000, 10, C.ink))
+      + view('l') + view('r')
+      + A.back(A.box(-1000, -288, 2000, 15, C.yellow) + Array.from({ length: 16 }, (_, i) => seat(-990 + i * 126)).join('') + pole(-286) + pole(0) + pole(286) + bell(-286) + bell(286))
+      + [-430, -330, -170, -80, 90, 180, 340, 440].map((x, i) => A.put([x - 26, -280, 52, 104], A.line(`M${x} -276 V-226`, 7) + `<circle cx="${x}" cy="-204" r="19" fill="none" stroke="${C.paper}" stroke-width="9"/>`, 'bs-strap')).join('');
+  },
   button: { label: '下車' },
   creep: true,
   holdTime: 3,
@@ -62,28 +76,16 @@ PIN.register({
       '叮咚。公車停了，全車的人都下車了，只有它繼續睡。',
       '叮咚。它翻了個身，公車跟著轉了一個彎。',
     ]);
-    return { html: `<div class="big-emoji">🚌</div><b>${text}</b>` };
+    return { html: `${window.Art.pic('bus')}<b>${text}</b>` };
   },
   css: `
 [data-scene=bus] #btnWrap{width:18vmin;height:18vmin;top:47%}
-[data-scene=bus] #btn{background:radial-gradient(circle at 38% 30%,#ff9c8c,#d8322c 55%,#8a1512);border-radius:50%;
-  box-shadow:0 0 0 1.4vmin #f1c232,0 1.6vmin 0 1.2vmin #a67d10,0 0 calc(2vmin + var(--glow)*7vmin) calc(1.4vmin + var(--glow)*2vmin) rgba(255,210,90,.7)}
-[data-scene=bus] #btn::before{content:"";position:absolute;left:46%;top:-7vmin;width:11vmin;height:9vmin;background:#5b7fc7;clip-path:polygon(0 100%,30% 25%,100% 0,72% 100%)}
-[data-scene=bus] .eye{top:44%}
-.bs-rail{position:absolute;left:0;right:0;top:11%;height:1.6vmin;background:#f1c232;box-shadow:0 .4vmin 0 #a67d10}
-.bs-straps{position:absolute;left:18%;right:18%;top:12%;display:flex;justify-content:space-between}
-.bs-straps i{width:4.6vmin;height:4.6vmin;margin-top:4vmin;border:.9vmin solid #f4efe6;border-radius:50%;position:relative;transform-origin:50% -4vmin;animation:bssway 1.7s ease-in-out infinite alternate}
-.bs-straps i::before{content:"";position:absolute;left:50%;bottom:100%;width:.9vmin;height:4.4vmin;margin-left:-.45vmin;background:#4a5554}
+[data-scene=bus] #btn .label{margin-bottom:2vmin;font-size:3.8vmin}
+.bs-view{position:absolute;top:-27vmin;width:42vmin;height:30vmin;overflow:hidden;border:1.2vmin solid #17323d;border-radius:2vmin;box-sizing:border-box}
+.bs-view.l{right:12vmin}.bs-view.r{left:12vmin}
+.riso .bs-view .bs-land{top:0!important;height:100%!important;animation:bsgo 5s linear infinite}
+@keyframes bsgo{to{transform:translateX(-80vmin)}}
+.riso .bs-strap{transform-origin:50% 0;animation:bssway 1.7s ease-in-out infinite alternate}
 @keyframes bssway{from{transform:rotate(-9deg)}to{transform:rotate(9deg)}}
-.bs-seats{position:absolute;left:0;right:0;top:62%;height:17%;background:repeating-linear-gradient(90deg,#2f6f8f 0 15vmin,#24566f 15vmin 16vmin,transparent 16vmin 19vmin);opacity:.9}
-.bs-win{position:absolute;left:3%;top:20%;width:40%;height:30%;border-radius:2vmin;overflow:hidden;background:linear-gradient(#a8d8f0 60%,#8fb86a 60%);box-shadow:0 0 0 1.2vmin #5e6b6a}
-.bs-win.r{left:57%}
-.bs-win i{position:absolute;inset:0;width:200%;background:repeating-linear-gradient(90deg,transparent 0 14vmin,#6b8f57 14vmin 19vmin,transparent 19vmin 30vmin);
-  clip-path:inset(35% 0 25% 0);animation:bsgo 1.6s linear infinite}
-@keyframes bsgo{to{transform:translateX(-30vmin)}}
-.bs-pole{position:absolute;left:50%;top:11%;bottom:0;width:2.4vmin;transform:translateX(-50%);background:linear-gradient(90deg,#f7d35c,#c7961a)}
-.bs-pole.a{left:14%}.bs-pole.c{left:86%}
-.bs-pole b{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);width:9vmin;height:9vmin;border-radius:50%;background:#d8322c;color:#fff;
-  font-size:2.4vmin;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 .8vmin #f1c232}
 `,
 });

@@ -1,20 +1,31 @@
 // 電梯關門：手快碰到時，「關」按鈕會跳到旁邊。遠處一直有人邊跑邊喊等一下。
 PIN.register({
   id: 'elevator',
-  color: '#9aa4ae',
   music: { bpm: 92, root: 196, bass: [0, null, null, 7, null, null, 4, null, 2, null, null, 9, null, null, 5, null], lead: [16, null, 14, null, 12, null, 11, null, 9, null, 12, null, 11, null, 7, null], hat: true },
   title: '電梯關門',
   subtitle: '電梯裡的人都在等你按「關」。',
   live: { who: '手', place: '七樓電梯' },
-  bg: 'linear-gradient(90deg,#7d838b,#c3c8ce 18%,#a9aeb4 50%,#c3c8ce 82%,#7d838b)',
-  props: `<div class="el-door l"></div><div class="el-door r"></div><div class="el-runner">🏃</div>
-    <div class="el-floor">▲ 7F</div><div class="el-note">請勿逗弄<br>按鈕</div><div class="el-rail"></div>
-    <div class="el-panel"><div class="el-grid"><i>◀▶</i><i>🔔</i><i>3</i><i>5</i><i>B1</i><i>12</i></div></div>`,
+  at: 40,          // 場景錨點與按鈕中心的高度（%）
+  eye: [0, -10, 20],
+  buttonArt: A => ({
+    box: [-66, -64, 132, 132],
+    svg: A.oval(0, 4, 61, 61, A.C.ink) + A.shaded('M-56 0 a56 56 0 1 0 112 0 a56 56 0 1 0 -112 0', A.C.yellow, 20) + A.path('M-32 20 L-6 34 L-32 48Z M32 20 L6 34 L32 48Z', A.C.ink, 'transform="translate(0 -6)"'),
+  }),
+  props(A) {
+    const C = A.C, key = (x, y, t) => A.oval(x, y + 4, 36, 28, C.ink) + A.oval(x, y, 36, 28, C.paper) + A.text(x, y + 9, 25, t);
+    const door = (x, w) => A.shaded(`M${x} -1000 H${x + w} V1000 H${x}Z`, C.sand, x + w * .72) + A.line(`M${x + w * .18} -1000 V1000`, 5, C.wood) + A.line(`M${x} -1000 V1000 M${x + w} -1000 V1000`, 8);
+    return A.back(A.box(-1000, -1000, 2000, 2000, C.teal) + A.rayFan('#287a70', 26) + door(-1000, 330) + door(-670, 330) + door(340, 330) + door(670, 330)
+      + A.box(-1000, 330, 2000, 700, C.sea) + A.box(-1000, 324, 2000, 10, C.ink) + A.shaded('M-340 206 H340 V226 H-340Z', C.yellow, 200)
+      + A.shaded(A.rrect(-126, -92, 252, 418, 12), C.sea, 84) + A.box(-126, -92, 252, 10, C.paper)
+      + key(-52, 112, '◀▶') + A.oval(52, 116, 36, 28, C.ink) + A.oval(52, 112, 36, 28, C.red) + A.text(52, 121, 24, 'SOS', C.paper) + key(-52, 190, '3') + key(52, 190, '5') + key(-52, 268, 'B1') + key(52, 268, '12')
+      + A.box(-318, -110, 150, 66, C.ink) + A.box(-318, -110, 150, 7, C.yellow) + A.text(-243, -62, 38, '▲ 7F', C.red)
+      + A.move(236, -44, 1, A.box(-66, -52, 140, 108, 'rgba(23,50,61,.4)') + A.box(-72, -58, 140, 108, C.paper) + A.oval(-2, -56, 8, 8, C.red) + A.text(-2, -10, 25, '請勿逗弄') + A.text(-2, 24, 25, '按鈕'), 4))
+      + '<div class="el-runner">' + A.icon('run') + '</div>';
+  },
   button: { label: '▶◀' },
   aim: true,
   bonus: { label: '20 秒內關門', check: c => c.t < 20 },
   chant: '關！',
-  crowd: { hues: [210, 220, 0, 30], sat: 15, light: 40 },
   lines: {
     bored: ['快關門啦', '我要遲到了', '為什麼不關…', '（瘋狂看手錶）', '按那個啦', '好擠…'],
     hope: ['對對對', '那顆！', '關——'],
@@ -58,27 +69,14 @@ PIN.register({
       '門關上了。電梯開始往……旁邊移動。',
       '門關上了。電梯裡多了一個你沒見過的人。',
     ]);
-    return { html: `<div class="big-emoji">🛗</div><b>${text}</b>` };
+    return { html: `${window.Art.pic('lift')}<b>${text}</b>` };
   },
   css: `
 [data-scene=elevator] #btnWrap{width:14vmin;height:14vmin;top:40%}
-[data-scene=elevator] #btn{background:radial-gradient(circle at 40% 35%,#f4f6f8,#b9c0c7 60%,#8a9199);border-radius:50%;
-  box-shadow:0 .8vmin 0 #5f656c,0 0 0 1vmin #6f757c,0 0 calc(1vmin + var(--glow)*7vmin) calc(var(--glow)*2vmin) rgba(255,200,80,.8)}
-[data-scene=elevator] #btn .label{color:#2b2f34;text-shadow:none;font-size:3.2vmin;margin-bottom:8%}
-[data-scene=elevator] .eye{top:38%;width:5vmin;height:5vmin;margin:-2.5vmin 0 0 -2.5vmin}
-[data-scene=elevator] .pupil{width:2.2vmin;height:2.2vmin;margin:-1.1vmin}
-.el-door{position:absolute;top:0;bottom:0;width:22%;background:linear-gradient(90deg,#9aa0a7,#d6dadf 50%,#9aa0a7);box-shadow:0 0 2vmin rgba(0,0,0,.3)}
-.el-door.l{left:0}.el-door.r{right:0}
-.el-panel{position:absolute;left:50%;top:calc(40% - 11vmin);width:30vmin;height:50vmin;transform:translateX(-50%);
-  background:linear-gradient(#5d636a,#40454b);border-radius:2vmin;box-shadow:inset 0 0 0 .6vmin #2c3035}
-.el-rail{position:absolute;left:22%;right:22%;top:62%;height:2vmin;border-radius:1vmin;background:linear-gradient(#f0f2f4,#7d838b);box-shadow:0 .8vmin 1vmin rgba(0,0,0,.25)}
-.el-note{position:absolute;left:calc(50% + 19vmin);top:32%;padding:1.6vmin 1.8vmin;background:#fff8dc;color:#5a4a1c;font-size:2.4vmin;font-weight:900;line-height:1.5;text-align:center;transform:rotate(3deg);box-shadow:0 .4vmin .8vmin rgba(0,0,0,.3)}
-.el-floor{position:absolute;left:calc(50% - 27vmin);top:23%;transform:translateX(-50%);white-space:nowrap;font:900 5vmin/1 monospace;color:#ff6b3d;background:#120a08;padding:.6vmin 2vmin;border-radius:1vmin}
-.el-grid{position:absolute;left:0;right:0;bottom:3vmin;display:grid;grid-template-columns:1fr 1fr;gap:2vmin;padding:0 4vmin}
-.el-grid i{font-style:normal;display:flex;align-items:center;justify-content:center;height:7vmin;border-radius:50%;
-  background:radial-gradient(circle at 40% 35%,#e9ecef,#a8afb6);color:#333;font-weight:900;font-size:2.6vmin}
-.el-runner{position:absolute;right:-12vmin;bottom:36%;font-size:8vmin;opacity:0;z-index:2}
+.el-runner{position:absolute;left:62vmin;top:14vmin;width:19vmin;height:19vmin;opacity:0;z-index:2}
+.riso .el-runner img{width:100%;transform:scaleX(-1)}
 .el-runner.go{animation:elrun 3s linear}
-@keyframes elrun{0%{opacity:1;transform:translateX(0)}70%{opacity:1;transform:translateX(-26vw)}100%{opacity:0;transform:translateX(-24vw)}}
+@keyframes elrun{0%{opacity:1;transform:translateX(40vmin)}70%{opacity:1;transform:translateX(-26vmin)}100%{opacity:0;transform:translateX(-24vmin)}}
+@media (max-aspect-ratio:3/4){.el-runner{left:30vmin}}
 `,
 });

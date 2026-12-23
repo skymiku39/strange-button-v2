@@ -4,21 +4,25 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>全世界在等那顆按鈕 v2</title>
+<meta name="theme-color" content="#17323d">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cellipse cx='32' cy='50' rx='30' ry='9' fill='%2317323d'/%3E%3Cellipse cx='32' cy='47' rx='28' ry='8' fill='%23f2b632'/%3E%3Cpath d='M8 46C6 20 18 8 32 8s26 12 24 38c0 7-48 7-48 0z' fill='%23e8462f'/%3E%3Ccircle cx='33' cy='29' r='10' fill='%23fff6e2' stroke='%2317323d' stroke-width='3'/%3E%3Ccircle cx='33' cy='29' r='4.5' fill='%2317323d'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/riso.css">
 </head>
 <body>
-<div id="stage">
+<div id="stage" class="riso">
   <div id="props"></div>
   <div id="big"></div>
   <div id="btnWrap">
-    <div id="btn"><div class="eye"><div class="pupil"></div></div><div class="label"></div></div>
+    <div id="btn"><div class="btn-art"></div><div class="eye"><div class="pupil"></div></div><div class="label"></div></div>
   </div>
+  <div id="front"></div>
   <div id="tension"></div>
-  <div id="arm"><div class="sleeve"></div><div class="tip">👇</div></div>
+  <div id="arm"><div class="tip"></div></div>
   <div id="crowd"></div>
   <div id="hud">
     <div id="hint"></div>
-    <div id="right"><div id="count"></div><button id="pauseBtn" title="暫停（Esc）">⏸</button><button id="mute" title="聲音">🔊</button></div>
+    <div id="right"><div id="count"></div><button id="pauseBtn" title="暫停（Esc）" aria-label="暫停"><svg viewBox="0 0 24 24"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg></button><button id="mute" title="聲音" aria-label="聲音"></button></div>
   </div>
   <div id="pat" class="hide">全世界的耐心<div class="bar"><div class="fill"></div></div></div>
   <div id="card"></div>
@@ -26,21 +30,29 @@
   <div id="select">
     <h2>選擇關卡</h2>
     <div id="selectTotal"></div>
+    <div id="selectMenu" class="menu"></div>
     <div id="selectGrid"></div>
   </div>
+  <div id="album">
+    <h2>剪報簿</h2>
+    <p></p>
+    <div id="albumGrid"></div>
+    <div class="menu"><button class="primary">回到選關</button></div>
+  </div>
+  <div id="paper"><img alt="全球日報"><div class="menu"><a class="primary" download="全球日報.png">存成圖片</a><button>關閉</button></div></div>
   <div id="flash"></div>
   <div id="pause">
     <h2>直播暫停</h2>
     <p>全世界先去上廁所。</p>
     <div class="menu"><button data-p="resume" class="primary">繼續</button><button data-p="retry">這關重來</button><button data-p="select">選關</button></div>
-    <div class="menu"><button data-p="music"></button><button data-p="sound"></button></div>
+    <div class="menu"><button data-p="music"></button><button data-p="sound"></button><button data-p="chat"></button></div>
   </div>
   <div id="ending"></div>
   <div id="curtain"><i></i><i></i></div>
   <div id="title">
     <div class="ti-badge">全球直播</div>
     <h1>全世界都在等<br>一顆奇怪的按鈕</h1>
-    <div class="ti-btn"><div class="eye"><div class="pupil"></div></div></div>
+    <div class="ti-mid"><div class="ti-art"></div><div class="ti-btn"><div class="btn-art"></div><div class="eye"><div class="pupil"></div></div></div></div>
     <p>長按畫面，把手伸過去。<br>伸到了，放開，再點一下。<br>你的每一個動作，都在全球直播。</p>
     <div class="go">點一下開始</div>
     <div class="ti-crowd"></div>
@@ -49,6 +61,7 @@
 
 <script src="js/logic.js"></script>
 <script src="js/audio.js"></script>
+<script src="js/art.js"></script>
 <script src="js/commentary.js"></script>
 <script src="js/broadcast.js"></script>
 <script src="js/engine.js"></script>
@@ -57,12 +70,20 @@
 <script src="js/scenes/newyear.js"></script>
 <script src="js/scenes/photo.js"></script>
 <script src="js/scenes/concert.js"></script>
+<script src="js/scenes/strong.js"></script>
+<script src="js/scenes/simon.js"></script>
 <script src="js/scenes/microwave.js"></script>
 <script src="js/scenes/bus.js"></script>
 <script src="js/scenes/pigeon.js"></script>
 <script src="js/scenes/vending.js"></script>
+<script src="js/scenes/blackout.js"></script>
 <script src="js/scenes/elevator.js"></script>
 <script src="js/scenes/crosswalk.js"></script>
+<script src="js/scenes/cups.js"></script>
+<script src="js/scenes/mirror.js"></script>
+<script src="js/scenes/wire.js"></script>
+<script src="js/scenes/claw.js"></script>
+<script src="js/scenes/museum.js"></script>
 <script src="js/scenes/rocket.js"></script>
 <script src="js/scenes/finale.js"></script>
 <script>PIN.start();</script>

@@ -13,44 +13,38 @@ html,body{height:100%;overflow:hidden;background:#121018;color:#f4efe6;
 #right{display:flex;gap:8px;align-items:center}
 #count{background:rgba(0,0,0,.45);padding:8px 12px;border-radius:999px}
 #mute,#pauseBtn{pointer-events:auto;border:0;background:rgba(0,0,0,.35);color:inherit;font-size:18px;
-  width:38px;height:38px;border-radius:50%;cursor:pointer}
+  width:38px;height:38px;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center}
+#hud svg{width:20px;height:20px;fill:currentColor;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 
 /* 大字（倒數之類） */
 #big{position:absolute;left:50%;top:21%;transform:translate(-50%,-50%);max-width:94vw;z-index:11;
   text-align:center;font-weight:900;line-height:1.05;word-break:break-all;pointer-events:none;
   color:#fff;text-shadow:0 .5vmin 0 rgba(0,0,0,.35),0 0 3vmin rgba(0,0,0,.25)}
 
-/* 按鈕（預設造型；各場景用 [data-scene] 改寫） */
+/* 按鈕：圖由 Art 畫在 .btn-art，原點是按鈕中心 */
 #btnWrap{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);width:22vmin;height:22vmin;z-index:3}
-#btn{--h:285;--glow:0;position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;
-  background:radial-gradient(circle at 35% 30%,hsl(calc(var(--h) + 20) 90% 75%),hsl(var(--h) 75% 48%) 55%,hsl(var(--h) 70% 28%));
-  border-radius:46% 54% 42% 58% / 55% 45% 55% 45%;
-  box-shadow:0 1.4vmin 0 hsl(var(--h) 60% 20%),0 0 calc(2vmin + var(--glow)*9vmin) calc(var(--glow)*3vmin) hsla(var(--h),100%,70%,calc(.25 + var(--glow)*.6));
-  transition:transform .12s}
+#btn{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;transition:transform .12s}
+.btn-art{position:absolute;left:50%;top:50%;width:0;height:0}
 #btn.down{transform:translateY(1.2vmin) scaleY(.8)}
 #btn .label{position:relative;z-index:1;margin-bottom:12%;font-weight:900;font-size:4vmin;color:#fff;
   text-shadow:0 .3vmin 0 rgba(0,0,0,.3);letter-spacing:.1em}
-.eye{position:absolute;left:50%;top:36%;width:7vmin;height:7vmin;margin-left:-3.5vmin;margin-top:-3.5vmin;
-  background:#fff;border-radius:50%;box-shadow:inset 0 -.6vmin 0 rgba(0,0,0,.12),0 0 0 .4vmin rgba(0,0,0,.15);transition:transform .15s}
+/* 擋在按鈕前面的道具（場景的 front） */
+#front{position:absolute;inset:0;pointer-events:none;z-index:3}
+/* --x --y 是眼睛離按鈕中心多遠，--r 是半徑，每關不同 */
+.eye{position:absolute;left:calc(50% + var(--x));top:calc(50% + var(--y));width:calc(var(--r)*2);height:calc(var(--r)*2);margin:calc(var(--r)*-1);
+  background:#fff;border-radius:50%;box-shadow:0 0 0 .6vmin #17323d;transition:transform .15s}
 .eye.closed{transform:scaleY(.08)}
-.pupil{position:absolute;left:50%;top:50%;width:3vmin;height:3vmin;margin:-1.5vmin;background:#18141f;border-radius:50%}
+.pupil{position:absolute;left:26%;top:26%;width:48%;height:48%;background:#17323d;border-radius:50%}
 
 /* 伸過去的東西 */
-#arm{position:absolute;left:50%;top:0;width:0;height:80px;z-index:10;pointer-events:none;--hs:15vmin}
-#arm .sleeve{position:absolute;top:-40px;left:calc(var(--hs) * -.2);width:calc(var(--hs) * .4);bottom:calc(var(--hs) * .72);
-  background:repeating-linear-gradient(90deg,#e8c25a 0 10px,#d9ae3f 10px 20px);border-radius:0 0 10px 10px;
-  box-shadow:inset 0 -10px 0 #b8892a}
-#arm .tip{position:absolute;left:0;bottom:0;transform:translateX(-50%);font-size:var(--hs);line-height:1;height:var(--hs);
-  filter:drop-shadow(0 6px 6px rgba(0,0,0,.4))}
+#arm{position:absolute;left:50%;top:0;width:0;height:80px;z-index:10;pointer-events:none;--hs:24vmin}
+#arm .tip{position:absolute;left:0;bottom:0;width:0;height:0;font-size:var(--hs)}
 
 /* 群眾 */
-#crowd{position:absolute;left:0;right:0;bottom:40px;height:190px;z-index:4;pointer-events:none;transition:transform .25s}
+#crowd{position:absolute;left:0;right:0;bottom:24px;z-index:4;pointer-events:none;transition:transform .25s cubic-bezier(.3,1.6,.5,1)}   /* 群眾會往上抬，底下多留一截藏在快訊列後面 */
 .p{position:absolute;transform:translateX(-50%) scale(var(--s));transform-origin:bottom center}
-.in{display:flex;flex-direction:column;align-items:center;animation:bob var(--d) ease-in-out infinite;animation-delay:var(--dl)}
-.face{font-size:36px;line-height:1;position:relative;z-index:1}
-.body{width:44px;height:34px;margin-top:-6px;border-radius:22px 22px 6px 6px;background:var(--c)}
-.p.nobody .body{display:none}
-.p.nobody .face{font-size:40px}
+.in{position:relative;width:var(--pw);height:calc(var(--pw)*1.5);animation:bob var(--d) ease-in-out infinite;animation-delay:var(--dl)}
+.in .art-body,.in .art-face{position:absolute;inset:0;width:100%;height:100%}
 .p.excited .in{animation:shake .18s linear infinite;animation-delay:var(--dl)}
 .p.jump .in{animation:jump .5s ease-out infinite;animation-delay:calc(var(--dl) / 4)}
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
@@ -84,7 +78,7 @@ html,body{height:100%;overflow:hidden;background:#121018;color:#f4efe6;
   box-shadow:0 16px 40px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .3s,transform .3s}
 #result.show{opacity:1;transform:translate(-50%,-50%)}
 #resultBody b{display:block;font-size:clamp(17px,4.4vmin,24px);line-height:1.4}
-#resultBody .big-emoji{font-size:16vmin;line-height:1.1}
+#resultBody>b,#resultBody>p,#card p,.fn-say,.ed-ot{text-wrap:balance}
 #resultBody p{margin-top:8px;font-size:15px;color:#4a4458}
 #resultBody .waited{color:#8a8298;font-size:13px}
 #result .next{margin-top:12px;font-size:13px;color:#b0392f;font-weight:700;letter-spacing:.1em}
@@ -129,10 +123,30 @@ html,body{height:100%;overflow:hidden;background:#121018;color:#f4efe6;
 /* 選關 */
 #select{position:absolute;inset:0;z-index:45;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
   background:radial-gradient(ellipse at 50% 40%,#3d3554 0%,#15121d 75%);opacity:0;pointer-events:none;transition:opacity .35s;padding:20px}
-#select.show{opacity:1;pointer-events:auto}
+#select.show,#album.show{opacity:1;pointer-events:auto}
+#select,#album{overflow:hidden auto;scrollbar-width:thin;scrollbar-color:#17323d transparent;justify-content:safe center;touch-action:pan-y}
+#selectMenu{margin:0}
+#selectMenu button{padding:9px 16px;font-size:14px}
+#selectMenu button:disabled{cursor:default}
+#album{position:absolute;inset:0;z-index:45;display:flex;flex-direction:column;align-items:center;gap:10px;opacity:0;pointer-events:none;transition:opacity .35s;padding:20px;text-align:center}
+#paper{position:absolute;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:16px;opacity:0;pointer-events:none}
+#paper.show{opacity:1;pointer-events:auto}
+#paper img{max-width:min(92vw,620px);max-height:calc(100% - 76px);min-height:0;transform:rotate(-1.5deg);user-select:auto;-webkit-user-select:auto;-webkit-touch-callout:default}
+#paper.show img{animation:paperIn .45s ease-out}
+@keyframes paperIn{0%{transform:rotate(200deg) scale(.1)}100%{transform:rotate(-1.5deg)}}
+#paper .menu{margin:0;flex:none}
+.get-paper{margin-top:8px;padding:5px 12px;font-size:13px}
+#stage[data-twist=gray]{filter:grayscale(1) contrast(1.15)}
+#card .twist{display:flex;flex-direction:column;gap:2px;margin-top:6px;padding:8px 20px}
+#album h2{font-size:clamp(24px,6vmin,40px)}
+#albumGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;width:min(100%,1020px)}
+.clip{overflow-wrap:anywhere;min-width:0;display:flex;flex-direction:column;gap:5px;padding:9px 11px 10px;text-align:left}
+.clip small{font-size:11px;padding-bottom:4px;border-bottom:2px solid}
+.clip b{font-size:15px;line-height:1.35;flex:1}
+.clip span{font-size:12px;line-height:1.35}
 #select h2{font-size:clamp(24px,6vmin,40px)}
 #selectTotal{color:#f5b301;font-weight:700}
-#selectGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;width:min(92vw,820px);margin-top:8px}
+#selectGrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px;width:min(100%,1160px);margin-top:8px}
 @media (max-aspect-ratio:3/4){#selectGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}}
 .lv{border:0;border-radius:16px;padding:14px 10px;font:inherit;color:#1b1824;background:#f4efe6;cursor:pointer;
   display:flex;flex-direction:column;align-items:center;gap:4px;box-shadow:0 5px 0 #b9b0c7;transition:transform .1s}
@@ -143,24 +157,33 @@ html,body{height:100%;overflow:hidden;background:#121018;color:#f4efe6;
 .lvstars i.on{color:#f5b301}
 .lv.locked .lvstars i{color:#554d64}
 .lv.locked{background:#3a3446;color:#8a8298;box-shadow:0 5px 0 #24202c;cursor:default}
-/* 選關與結尾的小按鈕：和關卡裡同一隻眼睛 */
-.lvbtn{position:relative;width:46px;height:40px;border-radius:48% 52% 44% 56%/55% 48% 52% 45%;background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.65),transparent 45%),var(--c);box-shadow:inset 0 -5px 0 rgba(0,0,0,.2),0 3px 0 rgba(0,0,0,.28)}
-.lvbtn i{position:absolute;left:50%;top:46%;width:18px;height:18px;margin:-9px;border-radius:50%;background:radial-gradient(circle at 50% 55%,#18141f 32%,#fff 36%)}
-.lv.locked .lvbtn{background:#4c4559}
-.lv.locked .lvbtn i,.lvbtn.asleep i{height:3px;margin-top:-1px;border-radius:9px;background:#18141f}
-.lv:not(.locked):hover .lvbtn{animation:wob .4s ease-in-out}
+/* 選關與結尾的小圖：和關卡裡同一顆按鈕 */
+.thumb{width:clamp(48px,9vmin,72px);height:clamp(48px,9vmin,72px)}
+.lv.locked .thumb{filter:grayscale(1);opacity:.45}
+.lv:not(.locked):hover .thumb{animation:wob .4s ease-in-out}
 @keyframes wob{30%{transform:rotate(-8deg) scale(1.08)}70%{transform:rotate(8deg) scale(1.08)}}
 button:focus-visible{outline:3px solid #ffd36b;outline-offset:2px}
+
+/* 彈幕：在道具之後、按鈕與手之前 */
+#danmu{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden}
+#danmu span{position:absolute;left:100%;white-space:nowrap;font-size:clamp(16px,2.9vmin,24px);line-height:32px;font-weight:900;animation:danmu linear forwards}
+@keyframes danmu{to{transform:translateX(calc(-100vw - 100%))}}
 
 /* 全球直播 */
 #live{position:absolute;inset:0;z-index:13;pointer-events:none;transition:opacity .3s}
 #live.hide{opacity:0}
 .lv-badge{position:absolute;right:16px;top:62px;display:flex;align-items:center;gap:6px;background:#c4161c;color:#fff;font-size:13px;font-weight:700;
   padding:4px 10px;border-radius:6px;font-variant-numeric:tabular-nums}
-.lv-badge i{width:8px;height:8px;border-radius:50%;background:#fff;animation:blink 1s infinite}
+.lv-rec{position:absolute;right:16px;top:92px;display:flex;align-items:center;gap:6px;font-size:12px;font-weight:900;font-variant-numeric:tabular-nums;padding:2px 8px}
+.lv-rec i{width:8px;height:8px;border-radius:50%;background:#fff;animation:blink 1s infinite}
 .lv-badge b{padding-left:8px;border-left:1px solid rgba(255,255,255,.45)}
-.lv-replay{position:absolute;right:16px;top:98px;width:min(280px,42vw);aspect-ratio:16/10;border-radius:8px;overflow:hidden;
+.lv-replay{position:absolute;right:16px;top:122px;width:min(280px,42vw);aspect-ratio:16/10;border-radius:8px;overflow:hidden;
   border:3px solid #fff;box-shadow:0 8px 24px rgba(0,0,0,.45);opacity:0;transform:translateX(30px);transition:opacity .2s,transform .2s;background:#121018}
+/* 取景框的四個角 */
+.lv-corners i{position:absolute;width:26px;height:26px;border:0 solid;border-width:4px 0 0 4px;left:6px;top:6px}
+.lv-corners i:nth-child(2){left:auto;right:6px;transform:rotate(90deg)}
+.lv-corners i:nth-child(3){top:auto;bottom:52px;transform:rotate(-90deg)}
+.lv-corners i:nth-child(4){left:auto;right:6px;top:auto;bottom:52px;transform:rotate(180deg)}
 .lv-replay.show{opacity:1;transform:none}
 .lv-view{position:absolute;inset:0;overflow:hidden}
 .lv-cam{position:absolute;left:0;top:0;transform-origin:0 0}
@@ -185,7 +208,6 @@ button:focus-visible{outline:3px solid #ffd36b;outline-offset:2px}
 .recap time{display:inline-block;min-width:4.6em;color:#8a8298;font-variant-numeric:tabular-nums}
 .recap .press{color:#c4161c;font-weight:700}
 #result{max-height:calc(100% - 20px);overflow-y:auto;touch-action:pan-y}
-#resultBody .big-emoji{font-size:min(16vmin,72px)}
 
 @media (max-aspect-ratio:3/4){
   #pat{width:38vw}
@@ -201,13 +223,14 @@ button:focus-visible{outline:3px solid #ffd36b;outline-offset:2px}
 #title .go{margin-top:4px;position:relative;z-index:1;color:#ffd36b;font-weight:700;letter-spacing:.2em;animation:blink 1.2s ease-in-out infinite}
 @keyframes blink{50%{opacity:.35}}
 .ti-badge{background:#c4161c;color:#fff;font-weight:700;font-size:14px;letter-spacing:.2em;padding:4px 12px;border-radius:6px}
-.ti-btn{position:relative;width:min(24vmin,170px);height:min(20vmin,142px);margin:6px 0 10px;border-radius:46% 54% 42% 58%/55% 45% 55% 45%;
-  background:radial-gradient(circle at 35% 30%,#f0b3ff,#a93be0 55%,#561a78);box-shadow:0 10px 0 #3a1052,0 0 60px rgba(200,110,255,.45);animation:tibtn 3.4s ease-in-out infinite}
-.ti-btn .eye{top:46%;animation:tiblink 4.6s infinite}
-@keyframes tibtn{50%{transform:translateY(-6px) scale(1.03,.98)}}
+/* 按鈕的圖以中心為原點，所以外面這層只佔位置 */
+.ti-mid{position:relative;width:20vmin;height:19vmin;z-index:0}
+.ti-art{position:absolute;left:50%;top:50%}
+.ti-btn{position:absolute;left:50%;top:44%;width:0;height:0;--x:.5vmin;--y:-.6vmin;--r:4.25vmin;transform:scale(.8);animation:tibtn 3.4s ease-in-out infinite}
+.ti-btn .eye{animation:tiblink 4.6s infinite}
+@keyframes tibtn{0%,100%{transform:scale(.8)}50%{transform:translateY(-6px) scale(.825,.785)}}
 @keyframes tiblink{0%,94%,100%{transform:none}97%{transform:scaleY(.08)}}
-.ti-crowd{position:absolute;left:-2%;right:-2%;bottom:-8px;display:flex;justify-content:space-between;overflow:hidden;font-size:38px;line-height:1.25;opacity:.8;pointer-events:none}
-.ti-crowd span{animation:bob 2s ease-in-out infinite;animation-delay:var(--d)}
+.ti-crowd{position:absolute;left:0;right:0;bottom:-10px;z-index:0;pointer-events:none}
 
 /* 暫停與結尾 */
 #pauseBtn.hide{display:none}
@@ -215,14 +238,18 @@ button:focus-visible{outline:3px solid #ffd36b;outline-offset:2px}
 #pause{z-index:35;background:rgba(10,8,16,.86)}
 #ending{z-index:46;background:radial-gradient(ellipse at 50% 30%,#2c2f5c,#0c0b18 75%)}
 #pause.show,#ending.show{opacity:1;pointer-events:auto}
+/* 收起來的畫面連鍵盤都選不到：淡出之後才藏，打開時馬上出現 */
+#result,#select,#album,#paper,#pause,#ending{visibility:hidden;transition:opacity .3s,transform .3s,visibility 0s .3s}
+#result.show,#select.show,#album.show,#paper.show,#pause.show,#ending.show{visibility:visible;transition:opacity .3s,transform .3s}
 #pause h2,#ending h2{font-size:clamp(28px,8vmin,56px)}
 #pause p,#ending p{color:#cfc6e0;font-size:clamp(15px,3.4vmin,20px);line-height:1.6}
 #ending small{color:#ffd36b;letter-spacing:.3em}
 .menu{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:6px}
-.menu button{border:0;border-radius:999px;padding:12px 22px;font:inherit;font-size:16px;font-weight:700;cursor:pointer;background:#e4dfea;color:#3a3446}
-.menu button.primary{background:#b0392f;color:#fff}
-.ed-row{display:flex;flex-wrap:wrap;justify-content:center;gap:16px;max-width:min(86vw,400px);margin:10px 0}
-.ed-row .lvbtn{animation:breathe 3s ease-in-out infinite;animation-delay:calc(var(--d) * -1)}
+.menu a{text-decoration:none;display:inline-block}
+.menu button,.menu a{border:0;border-radius:999px;padding:12px 22px;font:inherit;font-size:16px;font-weight:700;cursor:pointer;background:#e4dfea;color:#3a3446}
+.menu .primary{background:#b0392f;color:#fff}
+.ed-row{display:flex;flex-wrap:wrap;justify-content:center;gap:16px;max-width:min(86vw,500px);margin:10px 0}
+.ed-row .thumb{animation:breathe 3s ease-in-out infinite;animation-delay:calc(var(--d) * -1)}
 @keyframes breathe{50%{transform:scale(1.06,.95)}}
 #stage.paused *{animation-play-state:paused!important}
 
