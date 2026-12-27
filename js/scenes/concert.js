@@ -1,17 +1,19 @@
 // 安可：按鈕會跳舞，要跟著拍子點它六下。點一下不算按完（onTap），第六下才真的按下去。
 (function () {
-  const BEAT = .7, WINDOW = .2, NEED = 6;
+  const BEAT = .7, WINDOW = [.2, .2, .17, .15, .14, .14], NEED = 6;
   PIN.register({
     id: 'concert',
     music: { root: 110, pad: [0, 7, 15], amb: [900, .04] }   /* 節奏由 update 照拍子打，才會跟光圈對準 */,
+    voice: { pitch: 1.2, shift: 1.1 },   // 這一關是誰在叫
     title: '安可',
-    subtitle: '全世界都在打拍子。按鈕只認拍子。',
+    subtitle: '大家都在喊安可。要跟著拍子按它才算。',
     steps: [['hold', '按住不放'], ['up', '碰到就放開'], ['tap', '跟拍點六下']],
     cue: c => c.state === 'ready' ? 'beat' : '',
     gauge: c => c.data.hits / NEED,
     tip: '黃色光圈縮到貼住按鈕的那一刻點一下，一拍一下，點對六次',
     patience: { failCost: 6 },
-    live: { who: '手', place: '全球巡迴演唱會' },
+    live: { who: '手', many: '跟著拍子點六下', place: '全球巡迴演唱會', open: '歌手唱完就跑了，全場喊安可喊到沒聲音',
+    news: { idle: ['{s} 秒了，前排開始自己唱副歌', '{s} 秒，保全也跟著喊安可'], release: ['差 {c} 公分，鼓手鼓棒都舉起來了', '{c} 公分，燈光師白打了一次燈'] }, once: ['六拍全中，鼓手過來問他要不要入團', '六下都在拍子上，隔壁的人偷偷跟著他拍'] },
     at: 49,          // 場景錨點與按鈕中心的高度（%）
     eye: [0, 4, 27],
     buttonArt: A => ({
@@ -34,6 +36,8 @@
     beat: true,     // 碰到按鈕後，群眾改由這裡照拍子喊
     bonus: { label: '六拍連續，沒有漏拍', check: c => !c.data.skipped },
     lines: {
+      early: ['先上來再說啊', '歌手在看你了'],
+      angry: ['票很貴欸', '退票在哪裡辦'],
       bored: ['安可！', '安可～～', '我的手拍紅了', '末班車要開了', '再不唱我要自己唱了'],
       hope: ['要來了！', '準備——', '（舉起螢光棒）'],
       sad: ['啊～～～', '沒跟上！', '聽拍子啦', '你是音痴嗎'],
@@ -71,7 +75,8 @@
       const d = c.data;
       const off = c.L.beatOffset(c.t, BEAT), beat = Math.round(c.t / BEAT);
       c.stay();
-      if (Math.abs(off) > WINDOW || beat === d.last) {
+      if (Math.abs(off) > WINDOW[Math.min(5, d.hits)] * (c.hard ? .8 : 1) ||   // 越後面要點得越準
+         beat === d.last) {
         const secs = Math.max(.1, Math.round(Math.abs(off) * 10) / 10);
         const again = beat === d.last, word = again ? '同一拍點了兩次' : `${off < 0 ? '快' : '慢'}了 ${secs} 秒`;
         d.hits = Math.max(0, d.hits - 1);
@@ -89,12 +94,14 @@
       this.dots(c);
       return d.hits >= NEED;
     },
+    endings: [
+      ['mic', '六拍打完，燈亮了。工作人員開始趕人。'],
+      ['question', '打完了，歌手又跑出來唱了三首。末班車沒了。'],
+      ['button', '按鈕說：「好，暖場結束，現在唱第一首。」'],
+      ['heart', '一拍都沒掉。鼓手把鼓棒丟給你，打到你的額頭。', '六拍連續，而且一次都沒失手', c => !c.data.skipped && !c.fails],
+    ],
     onPress(c) {
-      return { html: `${window.Art.pic('mic')}<b>${c.pick([
-        '全世界拍成了同一拍。按鈕鞠躬，然後又要求了一次安可。',
-        '演唱會結束了。沒有人發現從頭到尾都沒有歌手。',
-        '六拍打完，按鈕說：「好，現在來唱第一首。」',
-      ])}</b>` };
+      return { html: c.ending().html };
     },
     css: `
 [data-scene=concert] #btnWrap{width:19vmin;height:19vmin;top:49%}

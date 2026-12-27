@@ -6,16 +6,18 @@ PIN.register({
   title: '公車下車鈴',
   subtitle: '全車的人都要下車。可是鈴睡著了。',
   steps: [['hold', '閉眼時按住'], ['up', '睜眼就放開'], ['tap', '碰到點一下']],
-  cue: c => c.state === 'ready' || c.data.mode === 'sleep' ? '' : c.holding ? 'up' : 'wait',
+  cue: c => c.state === 'ready' || c.data.mode === 'sleep' ? '' : !c.tell && c.data.mode === 'stir' ? 'look' : c.holding ? 'up' : 'wait',   // 過關後再玩：發抖就是訊號，不喊放開
   step: c => c.data.mode === 'sleep' ? 0 : 1,
   during(c) {
     const m = c.data.mode;
+    if (!c.tell && m !== 'awake') return c.holding ? '看它的樣子，自己決定' : '';
     if (m === 'sleep') return c.holding ? '它睡著了，繼續按住' : '它睡著了，現在按住！';
     if (m === 'stir') return c.holding ? '它要醒了，快放開！' : '它要醒了，先不要按';
     return c.holding ? '快放開！它醒了' : '它醒著，等它閉眼再按';
   },
   tip: '像一二三木頭人：它閉眼才按住，睜眼就放開。手會停在原地',
-  live: { who: '手', place: '一輛停不下來的公車' },
+  live: { who: '手', place: '一輛停不下來的公車', open: '公車過站三次了，下車鈴在睡覺',
+    news: { idle: ['{s} 秒了，公車又過一站', '{s} 秒，有人打電話叫家人別等吃飯'], release: ['差 {c} 公分，司機從後照鏡看了一眼', '{c} 公分，全車的人又坐下了'] }, once: ['按到了，司機照樣開過站', '按到鈴了，它翻個身繼續睡'] },
   at: 47,          // 場景錨點與按鈕中心的高度（%）
   eye: [0, -10, 26],
   buttonArt: A => ({
@@ -42,6 +44,8 @@ PIN.register({
   bonus: { label: '15 秒內按到', check: c => c.t < 15 },
   chant: '（小聲）按！',
   lines: {
+    early: ['你也睡著了嗎', '再伸一下就到了'],
+    angry: ['我要跟客服講', '我用走的都到了'],
     bored: ['我坐過站了', '這是第幾站了', '司機都不停的嗎', '（抱緊包包）', '我家在後面…'],
     hope: ['噓——', '小聲一點', '（踮腳尖）', '慢慢來…'],
     sad: ['啊～～～', '吵醒它了！', '你太大聲了', '又過一站了'],
@@ -50,7 +54,7 @@ PIN.register({
     cheer: ['叮咚——！！', '終於可以下車了！', '借過借過！'],
   },
   init(c) {
-    Object.assign(c.data, { mode: 'sleep', left: 2.4, caught: false, z: .6 });
+    Object.assign(c.data, { mode: 'sleep', left: 1.7, caught: false, z: .6 });
     c.$('.eye').classList.add('closed');
   },
   update(c, dt) {
@@ -61,7 +65,7 @@ PIN.register({
     if (d.mode === 'sleep') {
       c.off.s = 1 + Math.sin(c.t * 2.2) * .03;   // 睡著時的呼吸
       if ((d.z -= dt) <= 0) { d.z = 1.3; c.btnSay(c.pick(['Zzz…', '呼嚕…', '呼——'])); }
-      if (d.left <= 0) { d.mode = 'stir'; d.left = .7; c.btnSay('嗯……？'); }
+      if (d.left <= 0) { d.mode = 'stir'; d.left = c.hard ? .5 : .7; c.btnSay('嗯……？'); }
     } else if (d.mode === 'stir') {
       c.off.r = Math.sin(c.t * 40) * 4;          // 醒來前會抖一下，這是放開的提示
       if (d.left <= 0) { d.mode = 'awake'; d.left = c.rnd(1.1, 1.6); d.caught = false; c.off.r = 0; eye.classList.remove('closed'); }
@@ -78,14 +82,15 @@ PIN.register({
       if (d.left <= 0) { d.mode = 'sleep'; d.left = c.rnd(1.7, 2.8); d.z = .3; eye.classList.add('closed'); }
     }
   },
+  endings: [
+    ['sleep', '叮咚。它眼睛都沒睜開，說：「下車記得刷卡。」'],
+    ['bus', '叮咚。大家都下車了，你發現你家是上一站。'],
+    ['walk', '叮咚。司機說：「前門下車喔，後門壞了。」'],
+    ['lamp', '叮咚。它被你吵到睡不著，開始跟你聊它的工作。', '吵醒它兩次以上，再按到', c => c.fails >= 2],
+  ],
   onPress(c) {
     c.sfx.ding();
-    const text = c.pick([
-      '叮咚。它閉著眼睛說：「下一站，我家。」',
-      '叮咚。公車停了，全車的人都下車了，只有它繼續睡。',
-      '叮咚。它翻了個身，公車跟著轉了一個彎。',
-    ]);
-    return { html: `${window.Art.pic('bus')}<b>${text}</b>` };
+    return { html: c.ending().html };
   },
   css: `
 [data-scene=bus] #btnWrap{width:18vmin;height:18vmin;top:47%}

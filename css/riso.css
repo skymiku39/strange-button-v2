@@ -34,6 +34,29 @@
 [data-mood=bored] .b0{transform:translateY(4px) rotate(8deg)}
 [data-mood=bored] .b1{transform:translateY(4px) rotate(-8deg)}
 
+[data-mood=angry] .m.angry{display:inline}
+[data-mood=angry] .b0{transform:translateY(7px) rotate(24deg)}
+[data-mood=angry] .b1{transform:translateY(7px) rotate(-24deg)}
+.p[data-mood=angry] .in{animation:stomp .42s ease-in-out infinite;animation-delay:var(--dl)}
+@keyframes stomp{0%,100%{transform:none}50%{transform:translateY(-7px) rotate(2.5deg)}}
+/* 等不下去的人往旁邊走掉，手碰到按鈕時又跑回來 */
+.p{transition:translate .7s ease-out}
+.p.gone{translate:var(--out) 0;transition:translate 2.2s ease-in}
+.lv em{font-style:normal;font-size:11px;font-weight:700}
+
+/* 失手：手抖一下、按鈕縮一下、旁邊蓋章 */
+.tip.ouch{animation:ouch .4s ease-out}
+@keyframes ouch{0%{transform:none}20%{transform:translate(-9px,-14px) rotate(-9deg)}45%{transform:translate(8px,-6px) rotate(7deg)}70%{transform:translate(-4px,-2px) rotate(-3deg)}100%{transform:none}}
+#btn.ouch{animation:btnouch .5s ease-out}
+#btn.nag{animation:nag .7s ease-out}
+@keyframes nag{0%,100%{transform:none}20%{transform:translateY(-9%) rotate(-7deg)}40%{transform:none}60%{transform:translateY(-9%) rotate(7deg)}80%{transform:scale(1.06,.92)}}
+.eye.doze{animation:doze 3.2s ease-in-out infinite}
+@keyframes doze{0%,18%{transform:none}45%,82%{transform:scaleY(.12)}90%{transform:scaleY(.7)}100%{transform:none}}
+@keyframes btnouch{0%{transform:none}25%{transform:scale(1.12,.78)}55%{transform:scale(.93,1.1)}100%{transform:none}}
+.stamp{position:absolute;z-index:16;pointer-events:none;white-space:nowrap;font-weight:900;font-size:clamp(22px,5.4vmin,46px);line-height:1.1;color:var(--red);background:var(--paper);border:5px solid var(--red);padding:4px 14px;
+  animation:stamp 1.5s ease-in both}
+@keyframes stamp{0%{opacity:0;transform:translate(-50%,-50%) rotate(-9deg) scale(2.4)}9%{opacity:1;transform:translate(-50%,-50%) rotate(-9deg) scale(.92)}14%,80%{opacity:1;transform:translate(-50%,-50%) rotate(-9deg)}100%{opacity:0;transform:translate(-50%,-50%) rotate(-9deg)}}
+
 /* 越靠近越暗：用網點，不用漸層 */
 .riso #tension{z-index:2;background:var(--art-dots);-webkit-mask-image:radial-gradient(ellipse at 50% 46%,transparent 34%,#000 92%);mask-image:radial-gradient(ellipse at 50% 46%,transparent 34%,#000 92%)}
 .riso .wave{border-color:var(--paper)}
@@ -150,7 +173,35 @@
 .riso .score{font-weight:900;font-size:22px;margin:6px 0}
 .riso .score small{display:block;font-size:13px;color:var(--red)}
 .riso .score strong{font-size:64px;line-height:1.05;color:var(--red)}
-.riso #resultBody .clipnew{width:fit-content;margin:6px auto 0;padding:3px 12px;background:var(--yellow);font-weight:900;font-size:13px}
+.riso #resultBody .clipnew{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:6px auto 0;font-weight:900;font-size:13px}
+.clipnew span{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;background:var(--yellow)}
+.clipnew .aw{background:var(--teal);color:var(--paper)}
+.clipnew .icon{width:20px;height:20px}
+.toast{position:absolute;left:50%;top:64px;z-index:58;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:6px 16px 6px 8px;background:var(--teal);color:var(--paper);border:4px solid var(--ink);box-shadow:6px 6px 0 rgba(23,50,61,.4);white-space:nowrap;pointer-events:none;animation:toast 2.6s both}
+.toast .icon{width:38px;height:38px}
+@keyframes toast{0%{opacity:0;transform:translate(-50%,-40px)}10%,88%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-20px)}}
+/* 收藏：分頁、相簿、成就 */
+#album p,.snap b,.award span{text-wrap:balance}
+.tabs{display:flex;gap:8px;width:min(100%,560px)}
+.riso .tabs button{flex:1;border:0;padding:8px 4px;font:inherit;font-weight:900;font-size:17px;line-height:1.25;background:#d99a24;color:var(--ink);cursor:pointer}
+.riso .tabs button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.tabs span{display:block;font-size:12px}
+.snap{display:flex;flex-direction:column;gap:5px;padding:8px 8px 9px;border:0;font:inherit;text-align:left;background:var(--paper);color:var(--ink);box-shadow:4px 4px 0 var(--ink);min-width:0}
+button.snap{cursor:zoom-in}
+.snap img{width:100%;aspect-ratio:4/3;height:auto}
+.snap b{font-size:13px;line-height:1.4;flex:1;font-weight:700}
+.snap small{font-size:11px;font-weight:900;color:#b5301d}
+.snap i{display:flex;align-items:center;justify-content:center;aspect-ratio:4/3;font-style:normal;font-weight:900;font-size:40px;color:#d99a24;background:var(--ink)}
+.snap.no{background:#d99a24;box-shadow:none}
+.snap.no small{color:var(--ink)}
+.snap.secret i{color:var(--red)}
+.award{display:grid;grid-template-columns:52px 1fr;gap:0 10px;align-items:center;padding:9px 11px;text-align:left;background:var(--paper);box-shadow:4px 4px 0 var(--ink)}
+.award .icon{grid-row:span 2;width:52px;height:52px;margin:0;background:var(--sand,#ecd3a4);border-radius:50%;padding:5px;box-sizing:border-box}
+.award b{font-size:16px;align-self:end}
+.award span{font-size:13px;line-height:1.35;align-self:start}
+.award.no{background:#d99a24;box-shadow:none}
+.award.no .icon{filter:brightness(0);opacity:.35;background:none}
+#albumGrid.awards{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
 .riso #ending{background:var(--sea);color:var(--paper)}
 .riso #ending h2{color:var(--yellow);text-shadow:.6vmin .6vmin 0 var(--red)}
 .riso #ending p{color:var(--paper);font-weight:700}
@@ -195,15 +246,36 @@
 #coach.c-up div{background:var(--teal);color:var(--paper)}
 #coach.c-tap div,#coach.c-mash div,#coach.c-beat div{background:var(--red);color:var(--paper)}
 #coach.c-wait div,#coach.c-look div{background:var(--paper)}
+#coach.urge div{animation:urge .8s ease-in-out infinite alternate}
+@keyframes urge{0%{transform:none}100%{transform:scale(1.16)}}
+.spark.bit{z-index:13;margin:-30px 0 0 -30px;animation:bit 1.5s cubic-bezier(.2,.7,.4,1) forwards}
+.spark.bit .icon{width:60px;height:60px;margin:0}
+@keyframes bit{0%{opacity:1;transform:scale(.3)}45%{opacity:1;transform:translate(var(--dx),var(--dy)) rotate(calc(var(--rot) * .6))}100%{opacity:0;transform:translate(calc(var(--dx) * 1.25),calc(var(--dy) + 46vh)) rotate(var(--rot))}}
+.lv .lack.hard{color:var(--teal)}
+.lv .lack{display:block;color:#b5301d;line-height:1.25}
 #coach.c-tap .icon,#coach.c-mash .icon,#coach.c-up .icon{animation:nudge .3s ease-in-out infinite alternate}
 @keyframes cuein{0%{transform:scale(1.35)}100%{transform:none}}
 @media (max-aspect-ratio:3/4){
+  /* 直拿時群眾站到引導牌上面，才看得到臉；右上角少放一塊 */
+  #crowd{bottom:min(112px,14vh)}
+  .riso .lv-rec{display:none}
+  .riso .lv-replay{top:98px}
   .steps li{flex-direction:column;gap:0}
 }
 @media (max-height:480px) and (min-aspect-ratio:4/3){
-  #guide{bottom:50px;border-width:3px}
-  #hint{font-size:16px;padding:2px 10px}
-  #guide .gauge{height:12px;border-width:2px 0}
+  #coach .icon{width:40px;height:40px}
+  #coach b{font-size:22px}
+  #coach div{border-width:3px;padding:4px 8px}
+  #coach i{height:7px;margin-top:3px;border-width:2px}
+  .stamp{font-size:20px;border-width:3px;padding:2px 9px}
+  .bubble{font-size:13px}
+  #guide.show{display:grid;grid-template-columns:minmax(0,1fr) auto;width:min(740px,calc(100vw - 24px))}
+  #guide{bottom:48px;border-width:3px}
+  #hint{font-size:15px;padding:3px 8px;align-self:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #guide .gauge{grid-row:1;grid-column:1/-1;height:8px;border-width:0 0 2px}
+  #guide .steps{border-left:3px solid var(--ink)}
+  #guide .steps li{font-size:12px;padding:0 5px;gap:1px;white-space:nowrap}
+  #guide .steps .icon{width:19px;height:19px}
   .steps .icon{width:22px;height:22px}
   .steps li{padding:1px 6px}
   .riso #card h1{font-size:44px;margin:4px 0}
@@ -212,7 +284,7 @@
   .riso #card .steps .icon{width:34px;height:34px}
   .riso #card .goals{flex-direction:row;gap:14px;margin-top:6px}
 }
-@media (prefers-reduced-motion:reduce){#coach div,#coach .icon,#guide .steps li.on .icon{animation:none}}
+@media (prefers-reduced-motion:reduce){.p[data-mood=angry] .in,.tip.ouch,#btn.ouch,#btn.nag,.eye.doze{animation:none!important}.stamp{animation-name:none}#coach.urge div,#coach div,#coach .icon,#guide .steps li.on .icon{animation:none}}
 
 /* 手機橫拿：結算卡左邊放頭條、右邊放成績，按鈕不用捲就按得到 */
 @media (max-height:480px) and (min-aspect-ratio:4/3){

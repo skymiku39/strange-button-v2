@@ -8,7 +8,7 @@
   const SLOW = .5;         // 重播速度
   const FREEZE = .9;       // 停格秒數
   // 會觸發重播的操作，與小窗上的標題
-  const REPLAY = { release: '剛剛那一下', tired: '明明碰到了', slip: '滑掉的瞬間', caught: '被抓到的瞬間', scared: '嚇到它的瞬間', pushed: '被頂回來的瞬間', fooled: '被騙的瞬間', zapped: '觸電的瞬間', empty: '翻開空杯的瞬間', grab: '夾空的瞬間', wrong: '按錯的瞬間', dodge: '按鈕閃躲', offbeat: '掉拍的瞬間', offzero: '點錯時間的瞬間', press: '歷史性的一刻' };
+  const REPLAY = { release: '剛剛那一下', tired: '明明碰到了', slip: '滑掉的瞬間', caught: '被抓到的瞬間', scared: '嚇到它的瞬間', pushed: '被頂回來', fooled: '被騙的瞬間', zapped: '觸電的瞬間', empty: '空的！', grab: '夾空的瞬間', wrong: '按錯的瞬間', dodge: '按鈕閃躲', offbeat: '掉拍的瞬間', offzero: '點錯時間', blink: '拍早了的瞬間', press: '歷史性的一刻' };
 
   // 彈幕只跑畫面上緣這幾排，而且排在按鈕和手的後面，不擋操作；按下的那一刻才放開整片洗版
   const LANES = 3, LANE_H = 36;
@@ -51,7 +51,7 @@
   function clearChat() { queue = []; lanes = []; flood = false; els.chat.className = ''; els.chat.innerHTML = ''; }
   // 發一則彈幕。每一排的速度固定，前一則完全進場後才輪到下一則，所以不會疊在一起
   function shoot(text) {
-    const W = els.stage.clientWidth, n = flood ? Math.floor((els.stage.clientHeight * .72 - laneTop()) / LANE_H) : LANES;
+    const W = els.stage.clientWidth, n = flood ? Math.floor((els.stage.clientHeight * .72 - laneTop()) / LANE_H) : els.stage.clientHeight < 480 ? 1 : els.stage.clientWidth < els.stage.clientHeight * .75 ? 2 : LANES;
     const free = [];
     for (let i = 0; i < n; i++) if ((lanes[i] || 0) <= clock) free.push(i);
     if (!free.length) return false;
@@ -72,7 +72,7 @@
     if (chatT > 0) return;
     if (queue.length) { if (shoot(queue[0])) queue.shift(); chatT = flood ? .05 : .2; return; }
     if (!CHAT_GAP[state]) return;   // 按下之後不再閒聊
-    shoot(C.chat(log, state, null, state === 'ready' ? opt.ready : null));
+    shoot(C.chat(log, state, null, state === 'ready' ? opt.ready : state === 'idle' && opt.idle && Math.random() < .5 ? opt.idle : null));   // 沒人動的時候，一半講這一關的事
     chatT = CHAT_GAP[state] * (.6 + Math.random() * .8);
   }
 
@@ -122,6 +122,9 @@
     if (buf.length > 600) buf.shift();
     if (pending && t >= pending.at + TAIL) {
       play = { frames: buf.filter(f => f.t >= pending.at - KEEP), at: pending.at, text: pending.text, pos: 0, frozen: 0, loop: pending.loop };
+      const near = play.frames.reduce((a, f) => Math.abs(f.t - pending.at) < Math.abs(a.t - pending.at) ? f : a), m = /\+ (-?[\d.]+)px/.exec(near.btn);
+      const room = Math.min(els.stage.clientWidth, els.stage.clientHeight) * .5 * 16 / 9 * .3;
+      play.dx = m && Math.abs(+m[1]) > room ? +m[1] : 0;
       play.pos = play.frames[0].t;
       // 道具可能在關卡中變過，重播前換成最新的
       const props = els.stage.querySelector('#props').cloneNode(true);
@@ -164,6 +167,7 @@
   };
 
   Live.headline = cleared => C.headlineOf(log, cleared);
+  Live.stats = () => log && C.stats(log);
   Live.recap = () => C.recap(log, 4);
   Live.recapHtml = function (cleared, headline) {
     const items = C.recap(log, 4).map(o => `<li class="${o.kind}"><time>${o.t.toFixed(1)} 秒</time>${o.text}</li>`).join('');
@@ -175,8 +179,8 @@
     const vw = els.view.clientWidth, vh = els.view.clientHeight;
     const z = vh / (Math.min(W, H) * .5);
     cam.style.width = W + 'px'; cam.style.height = H + 'px';
-    // 鏡頭固定在按鈕原本的位置，按鈕跳開時才看得出來
-    cam.style.transform = `translate(${vw / 2 - f.cx * z}px,${vh * .62 - f.cy * z}px) scale(${z})`;
+    // 鏡頭對著按下那一刻按鈕的位置，按鈕跳開時才看得出來；按鈕跑很遠時跟過去
+    cam.style.transform = `translate(${vw / 2 - (f.cx + (play.dx || 0)) * z}px,${vh * .62 - f.cy * z}px) scale(${z})`;
     cam._btn.style.transform = f.btn;
     if (f.mv) cam._mv.forEach((e, i) => { e.style.cssText = f.mv[i]; });
     cam._arm.style.height = f.h + 'px';

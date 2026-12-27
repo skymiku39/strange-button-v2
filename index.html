@@ -48,7 +48,8 @@
     <div id="selectGrid"></div>
   </div>
   <div id="album">
-    <h2>剪報簿</h2>
+    <h2>收藏</h2>
+    <div class="tabs"><button data-tab="photos">相簿<span></span></button><button data-tab="awards">成就<span></span></button><button data-tab="clips">頭條<span></span></button></div>
     <p></p>
     <div id="albumGrid"></div>
     <div class="menu"><button class="primary">回到選關</button></div>
@@ -57,7 +58,7 @@
   <div id="flash"></div>
   <div id="pause" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
     <h2 id="pauseTitle">直播暫停</h2>
-    <p>全世界先去上廁所。</p>
+    <p>快去上廁所，大家等你。</p>
     <div class="menu"><button data-p="resume" class="primary">繼續</button><button data-p="retry">這關重來</button><button data-p="select">選關</button></div>
     <div class="menu"><button data-p="music"></button><button data-p="sound"></button><button data-p="chat"></button></div>
   </div>
@@ -77,28 +78,29 @@
 <script src="js/audio.js"></script>
 <script src="js/art.js"></script>
 <script src="js/commentary.js"></script>
+<script src="js/collect.js"></script>
 <script src="js/broadcast.js"></script>
 <script src="js/engine.js"></script>
 <!-- 關卡：載入順序就是關卡順序。新增關卡就是在 js/scenes/ 加一個檔案，再在這裡多一行 -->
 <script src="js/scenes/first.js"></script>
 <script src="js/scenes/newyear.js"></script>
-<script src="js/scenes/photo.js"></script>
-<script src="js/scenes/concert.js"></script>
-<script src="js/scenes/strong.js"></script>
-<script src="js/scenes/simon.js"></script>
-<script src="js/scenes/microwave.js"></script>
-<script src="js/scenes/bus.js"></script>
 <script src="js/scenes/pigeon.js"></script>
+<script src="js/scenes/concert.js"></script>
+<script src="js/scenes/photo.js"></script>
+<script src="js/scenes/strong.js"></script>
 <script src="js/scenes/vending.js"></script>
-<script src="js/scenes/blackout.js"></script>
+<script src="js/scenes/bus.js"></script>
+<script src="js/scenes/microwave.js"></script>
 <script src="js/scenes/elevator.js"></script>
-<script src="js/scenes/crosswalk.js"></script>
-<script src="js/scenes/cups.js"></script>
-<script src="js/scenes/mirror.js"></script>
-<script src="js/scenes/wire.js"></script>
-<script src="js/scenes/claw.js"></script>
+<script src="js/scenes/simon.js"></script>
 <script src="js/scenes/museum.js"></script>
+<script src="js/scenes/crosswalk.js"></script>
+<script src="js/scenes/blackout.js"></script>
+<script src="js/scenes/cups.js"></script>
+<script src="js/scenes/claw.js"></script>
+<script src="js/scenes/mirror.js"></script>
 <script src="js/scenes/rocket.js"></script>
+<script src="js/scenes/wire.js"></script>
 <script src="js/scenes/finale.js"></script>
 <script>PIN.start();</script>
 </body>

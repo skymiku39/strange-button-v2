@@ -2,15 +2,17 @@
 // 它躲在牆上四個位置之一，旁邊是長得很像的東西。找太久時它會自己出聲。
 PIN.register({
   id: 'blackout',
-  music: { bpm: 58, root: 146.8, bass: [0, null, null, null, null, null, null, null, 1, null, null, null, null, null, null, null], lead: [null, null, 12, null, null, null, 13, null, null, null, null, 7, null, null, null, null], amb: [240, .22] },
+  music: { bpm: 58, wave: 'sine', root: 146.8, bass: [0, null, null, null, null, null, null, null, 1, null, null, null, null, null, null, null], lead: [null, null, 12, null, null, null, 13, null, null, null, null, 7, null, null, null, null], amb: [240, .22] },
+  voice: { wave: 'whisper', shift: .9 },   // 這一關是誰在叫
   title: '停電了',
-  subtitle: '全世界都看不見。電燈開關比大家更怕黑。',
+  subtitle: '整間都黑的。開關也怕黑，躲起來了。',
   steps: [['drag', '按住照亮找'], ['up', '碰到就放開'], ['tap', '再點一下']],
-  cue: c => c.holding ? 'drag' : '',
-  cueDy: -17,   // 指令牌不要擋住照亮的地方
-  during: '左右拖動，用光找出開關',
+  cue: c => c.state === 'reaching' && c.holding && !c.aligned ? c.data.found ? c.btnX > c.armX ? 'right' : 'left' : 'drag' : '',
+  cueDy: -24,   // 指令牌不要擋住照亮的地方
+  during: c => !c.holding ? '' : c.aligned && c.data.found ? '找到了！繼續按住' : c.data.found ? '看到了！拖到它上面' : '左右拖動，用光找出開關',
   tip: '手電筒在你手上：按住往下照，左右拖動找開關',
-  live: { who: '手', place: '一間停電的客廳' },
+  live: { who: '手', place: '一間停電的客廳', open: '整棟停電，電燈開關說它比你還怕',
+    news: { idle: ['{s} 秒了，有人踢到桌腳，叫得很大聲', '{s} 秒，冰箱裡的冰開始滴水'], release: ['差 {c} 公分，好像摸到別人的臉', '{c} 公分，旁邊有人說那是我的手'] }, once: ['燈一次就開了，地上的樂高沒人踩到', '燈亮了，大家才發現彼此都穿睡衣'] },
   at: 48,          // 場景錨點與按鈕中心的高度（%）
   eye: [0, -22, 24],
   buttonArt: A => ({
@@ -35,9 +37,11 @@ PIN.register({
   holdTime: 1.6,
   hint: '按住往下照，左右拖動找開關',
   patience: { missDrain: 1 },
-  bonus: { label: '12 秒內開燈', check: c => c.t < 12 },
+  bonus: { label: '沒有停在別的東西上', check: c => !c.data.wrong },
   chant: '開燈！',
   lines: {
+    early: ['剛剛那邊有東西', '手電筒不要晃'],
+    angry: ['我冰棒融光了', '誰去繳一下電費'],
     bored: ['你踩到我了', '誰在摸我', '有人有蠟燭嗎', '我冰箱裡還有冰棒', '手機剩 3%', '（撞到桌子）'],
     hope: ['那邊那邊', '我好像看到了', '不要照我眼睛', '那是插座吧'],
     miss: ['那不是開關', '再旁邊一點？', '牆上什麼都有欸', '是這個嗎？'],
@@ -57,7 +61,7 @@ PIN.register({
       A.box(-46, -60, 92, 116, C.wood, 6) + A.box(-34, -48, 68, 92, C.sand) + A.oval(0, 0, 22, 26, '#f0a868') + A.line('M-12 -4 h7 M6 -4 h7 M-8 14 q8 5 16 0', 4) + A.path('M-24 -6 C-26 -40 26 -40 24 -6 C12 -22 -12 -22 -24 -6Z', C.ink),
     ], Math.random);
     c.$('.bo-deco').innerHTML = xs.map((x, i) => i === slot ? '' : `<div style="left:${x}vmin">${A.put([-60, -72, 120, 148], fake.pop())}</div>`).join('');
-    d.x = xs[slot]; d.call = 6; d.found = false;
+    d.x = xs[slot]; d.call = 6; d.found = false; d.off = 2.6; d.fled = false; d.xs = xs; d.slot = slot; d.blink = 0; d.at = 0; d.stay = 0; d.wrong = 0;
     c.off.x = d.x * v;
     d.dark = c.darken();
     c.$('.eye').classList.add('closed');
@@ -67,8 +71,28 @@ PIN.register({
     c.off.x = d.x * v;
     d.dark.style.transform = `translate(${c.armX}px,${c.armH - 2 * v}px)`;
     if (c.state === 'pressed' || !c.playing) return;
-    const lit = Math.abs(c.armX - c.btnX) < 15 * v && c.p > .45;
+    // 手電筒接觸不良：每隔幾秒會暗一下
+    d.blink = Math.max(0, d.blink - dt);
+    if (c.holding && (d.off -= dt) <= 0) { d.off = c.rnd(3, 4.5); d.blink = .7; c.sfx.click(); c.toolSay(c.pick(['（拍手電筒）', '電池快沒了', '欸？'])); }
+    const out = c.holding && c.state === 'reaching' && d.blink > 0;
+    d.dark.classList.toggle('out', out);
+    // 手停在別的東西上超過 0.7 秒，就算照錯
+    const was = d.stay;
+    if (Math.abs(c.armX - d.at) > 2 * v || !c.holding || c.aligned || c.p < .8) { d.at = c.armX; d.stay = 0; } else d.stay += dt;
+    if (was <= .7 && d.stay > .7) d.wrong++;
+    const lit = !out && Math.abs(c.armX - c.btnX) < (c.hard ? 10 : 15) * v && c.p > .45;
     c.$('.eye').classList.toggle('closed', !lit);
+    // 第一次被照到會嚇一跳，跟旁邊的東西換位置
+    if (lit && !d.fled && c.state === 'reaching') {
+      d.fled = true;
+      const to = c.pick([0, 1, 2, 3].filter(i => i !== d.slot && Math.abs(i - d.slot) < 3)), decos = [...c.$('.bo-deco').children];
+      const at = decos.slice(); at.splice(d.slot, 0, null);   // 每個位置上現在是誰
+      if (at[to]) at[to].style.left = d.xs[d.slot] + 'vmin';
+      d.slot = to; d.goal = d.xs[to];
+      c.sfx.boing(); c.nudge(-.1, null);
+      c.btnSay(c.pick(['哇！好刺眼', '誰！？', '不要照我！']));
+    }
+    if (d.goal !== undefined) d.x += (d.goal - d.x) * Math.min(1, dt * 9);
     if (lit && !d.found) { d.found = true; c.btnSay(c.pick(['你終於來了', '好亮！', '我沒有哭喔'])); c.sfx.boing(); }
     if (!lit) {
       d.found = false;
@@ -76,15 +100,17 @@ PIN.register({
       if ((d.call -= dt) <= 0) { d.call = 4.5; c.btnSay(c.pick(['有人嗎……', '好黑喔', '那是什麼聲音', '我在這裡……'])); }
     } else c.off.r = 0;
   },
+  endings: [
+    ['lamp', '啪。燈亮了。你抓著的那隻手不是你女朋友的。'],
+    ['button', '啪。燈亮了。開關說它沒有怕，它在找東西。'],
+    ['walk', '啪。燈亮了。桌上的雞排少一塊，沒人承認。'],
+    ['plant', '啪。燈亮了。你剛剛一直在跟盆栽講話。', '在黑暗裡待超過 15 秒', c => c.t > 15],
+  ],
   onPress(c) {
     c.sfx.click();
     c.off.r = 0;
     c.lightUp(c.data.dark);
-    return { delay: 1500, html: `${window.Art.pic('lamp')}<b>${c.pick([
-      '啪。燈亮了。大家發現自己剛剛都抓著別人的手。',
-      '啪。燈亮了。開關說它從頭到尾都沒有在怕。',
-      '啪。燈亮了。客廳裡多了四十個不認識的人。',
-    ])}</b>` };
+    return { delay: 1500, html: c.ending().html };
   },
   css: `
 [data-scene=blackout] #btnWrap{width:13vmin;height:17vmin;top:48%}
@@ -92,7 +118,9 @@ PIN.register({
 /* 黑暗是一張很大的圖，中間挖一個洞，跟著手移動 */
 .bo-dark{position:absolute;left:-150vmax;top:-150vmax;width:300vmax;height:300vmax;z-index:6;pointer-events:none;transition:opacity .12s;
   background:radial-gradient(circle,transparent 17vmin,rgba(15,37,48,.62) 17.2vmin 22vmin,#0b1c25 22.2vmin)}
+.hard .bo-dark{background:radial-gradient(circle,transparent 12vmin,rgba(15,37,48,.62) 12.2vmin 16vmin,#0b1c25 16.2vmin)}
 .bo-dark.lit{opacity:0}
+.bo-dark.out,.hard .bo-dark.out{background:#0c1c25}
 [data-scene=blackout] #danmu{z-index:7}
 /* 停電時群眾只剩眼睛 */
 #stage.indark #crowd{z-index:7}

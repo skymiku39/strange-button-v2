@@ -1,12 +1,13 @@
 // 電流急急棒：手自己往下走，玩家左右拖動，讓指尖穿過三道通電鐵條的缺口。
 // 碰到鐵條就觸電、手會縮回去。按鈕是主持人，很喜歡看別人被電。
 (function () {
-  const GATES = [-38, -29.5, -21], GAP = 17, FALL = 7.5;   // 鐵條高度（離按鈕中心幾 vmin）、缺口寬、手每秒下降幾 vmin
+  const GATES = [-38, -29.5, -21], GAPS = [22, 18, 16], FALL = 7.5;   // 鐵條高度（離按鈕中心幾 vmin）、三道缺口的寬度（越來越窄）、手每秒下降幾 vmin
   PIN.register({
     id: 'wire',
-    music: { bpm: 138, root: 164.8, bass: [0, null, 0, null, 0, null, 0, null, 3, null, 3, null, -2, null, -2, null], lead: [null, null, 12, null, null, 15, null, null, null, null, 14, null, null, 10, null, null], hat: true },
+    music: { bpm: 138, wave: 'sawtooth', root: 164.8, bass: [0, null, 0, null, 0, null, 0, null, 3, null, 3, null, -2, null, -2, null], lead: [null, null, 12, null, null, 15, null, null, null, null, 14, null, null, 10, null, null], hat: true },
+    early: '還沒走到終點！按住不要放',
     title: '電流急急棒',
-    subtitle: '經典綜藝節目復活。按鈕是終點，也是主持人。',
+    subtitle: '綜藝節目重播。按鈕是終點，也是主持人。',
     steps: [['hold', '按住往下走'], ['drag', '左右拖過缺口'], ['tap', '放開再點']],
     cue(c) {
       if (c.state === 'ready' || !c.holding) return '';
@@ -16,7 +17,8 @@
     step: c => c.holding && c.p > .05 ? 1 : 0,
     during: c => !c.holding ? '' : c.data.passed < 3 ? '左右拖動，對準下一個缺口' : '左右拖動，對準終點',
     tip: '手會自己往下走。左右拖動，穿過鐵條的缺口，指尖不要碰到',
-    live: { who: '手', place: '綜藝節目攝影棚' },
+    live: { who: '手', place: '綜藝節目攝影棚', open: '電流急急棒重播二十年，今天是現場',
+    news: { idle: ['{s} 秒了，主持人開始講自己的事', '{s} 秒，節目進了兩次廣告'], release: ['差 {c} 公分，頭髮先站起來了', '{c} 公分，工作人員把毛巾遞上來'] }, once: ['沒被電到就過關，準備好的毛巾沒用到', '三道都過，主持人說太快了，廣告還沒進'] },
     bg: '#1f4e5f',   // 直式畫面比背景圖高，頂端用同色補
     at: 60,          // 場景錨點與按鈕中心的高度（%）
     eye: [4, -14, 25],
@@ -47,24 +49,29 @@
     aim: true,
     holdTime: 5,
     hint: '按住開始，左右拖動穿過缺口',
-    bonus: { label: '18 秒內走到終點', check: c => c.t < 18 },
+    bonus: { label: '兩道以上從正中間過', check: c => c.data.mid2 >= 2 },
     chant: '終點！按！',
     lines: {
+      early: ['才剛開始耶', '不要一直回頭啊'],
+      angry: ['廣告都播兩輪了', '換下一位啦'],
       bored: ['我以前很愛看這個', '手汗擦一下', '（買爆米花）', '主持人在偷笑', '怎麼還不開始'],
-      hope: ['慢慢來慢慢來', '左邊左邊', '右邊一點', '不要抖！'],
+      hope: c => {   // 真的看著下一個缺口喊，不要跟指令牌打架
+        const gap = c.data.passed < 3 ? c.data.x[c.data.passed] * c.vmin() + c.stage.clientWidth / 2 - c.armX : 0;
+        return Math.abs(gap) < 3 * c.vmin() ? ['就這樣下去', '不要抖！', '不要呼吸'] : gap > 0 ? ['右邊右邊', '再右邊一點'] : ['左邊左邊', '再左邊一點'];
+      },
       miss: ['快到了！', '對準終點！'],
       sad: ['啊～～～', '觸電了！', '頭髮都站起來了', '差一點點！'],
       ready: ['終點！！', '按！', '到了到了'],
-      cheer: ['破關！！', '獎金一百萬！', '不可思議！', '再播一次！'],
+      cheer: ['破關！！', '獎金一百萬！', '他真的過了！', '再播一次！'],
     },
     init(c) {
-      const d = c.data, w = Math.min(27, (c.stage.clientWidth / 2) / c.vmin() - GAP / 2 - 5);
+      const d = c.data, tight = c.hard ? .8 : 1, w = Math.min(27, (c.stage.clientWidth / 2) / c.vmin() - 11 - 5);
       // 缺口左右交錯，中間那道會慢慢移動
       const s = c.pick([-1, 1]);
       d.x = [s * c.rnd(.45, 1) * w, -s * c.rnd(.45, .9) * w, s * c.rnd(.2, .7) * w];
       if (Math.abs(d.x[0] - d.x[1]) > 40) d.x[1] = d.x[0] - s * 40;   // 相鄰兩道只隔一秒多，太遠會來不及
-      d.mid = d.x[1]; d.passed = 0; d.last = 0; d.shock = 0;
-      c.$('.wr-gates').innerHTML = GATES.map(y => `<div class="wr-gate" style="top:${y}vmin"><i></i><i></i></div>`).join('');
+      d.mid = d.x[1]; d.passed = 0; d.last = 0; d.shock = 0; d.mid2 = 0;
+      c.$('.wr-gates').innerHTML = GATES.map((y, i) => `<div class="wr-gate" style="top:${y}vmin;--g:${GAPS[i] * tight / 2}vmin"><i></i><i></i></div>`).join('');
       this.lay(c);
     },
     // 手的高度對 p 的變化率（引擎用緩入緩出）
@@ -85,8 +92,9 @@
         const tip = c.armH, n = d.passed, y = n < 3 ? at + GATES[n] * v : Infinity;
         if (tip >= y) {
           const off = c.armX - c.stage.clientWidth / 2 - d.x[n] * v;
-          if (Math.abs(off) < (GAP / 2 - 1) * v) {
+          if (Math.abs(off) < (GAPS[n] * (c.hard ? .8 : 1) / 2 - 1) * v) {
             d.passed++;
+            if (Math.abs(off) < GAPS[n] * .2 * v) d.mid2++;
             c.sfx.star(n);
             c.report('gate', { left: 2 - n });
             c.setHint(n < 2 ? `還有 ${2 - n} 道！` : '最後對準終點！');
@@ -110,22 +118,24 @@
       c.off.r = d.shock > 0 ? Math.sin(c.t * 60) * 4 : 0;   // 主持人笑到發抖
       this.lay(c);
     },
+    endings: [
+      ['star', '破關！獎金一百萬，要先扣稅。'],
+      ['bolt', '破關！主持人說剛剛沒錄到，再來一次。'],
+      ['paper', '破關！廣告之後，馬上回來。'],
+      ['lamp', '破關！你摸門把會叫，摸人換別人叫。', '觸電兩次以上，再走到終點', c => c.fails >= 2],
+    ],
     onPress(c) {
       c.jitter = 0;
       c.sfx.ding();
-      return { html: `${window.Art.pic('bolt')}<b>${c.pick([
-        '破關！獎金一百萬元，全部是一塊錢硬幣。',
-        '破關！主持人不敢相信，要求檢查你的手有沒有通電。',
-        '破關！節目長度一小時，廣告五十八分鐘。',
-      ])}</b>` };
+      return { html: c.ending().html };
     },
     css: `
 [data-scene=wire] #btnWrap{width:22vmin;height:18vmin;top:60%}
 .wr-gate{position:absolute;left:0;height:0}
 /* 左右兩條鐵條，中間留缺口。缺口兩端有圓頭 */
 .wr-gate i{position:absolute;top:-1.1vmin;width:120vmax;height:2.2vmin;background:repeating-linear-gradient(115deg,#f2b632 0 2.4vmin,#17323d 2.4vmin 4.2vmin);box-shadow:0 0 0 .5vmin #17323d}
-.wr-gate i:first-child{right:${GAP / 2}vmin}
-.wr-gate i:last-child{left:${GAP / 2}vmin}
+.wr-gate i:first-child{right:var(--g)}
+.wr-gate i:last-child{left:var(--g)}
 .wr-gate i::after{content:"";position:absolute;top:-1.1vmin;width:4.4vmin;height:4.4vmin;border-radius:50%;background:#e8462f;box-shadow:0 0 0 .5vmin #17323d}
 .wr-gate i:first-child::after{right:-1vmin}
 .wr-gate i:last-child::after{left:-1vmin}

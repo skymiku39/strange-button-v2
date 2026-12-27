@@ -2,19 +2,22 @@
 // 放開可以喘口氣（creep：手停在半空慢慢縮），所以要一段一段伸。
 PIN.register({
   id: 'rocket',
-  music: { bpm: 126, root: 146.8, bass: [0, null, 0, 0, null, 0, null, 0, -4, null, -4, -4, null, -2, null, -2], lead: [12, 15, 19, 15, 12, 15, 19, 15, 8, 12, 15, 12, 10, 14, 17, 14], hat: true, amb: [90, .4] },
+  music: { bpm: 126, wave: 'sine', root: 146.8, bass: [0, null, 0, 0, null, 0, null, 0, -4, null, -4, -4, null, -2, null, -2], lead: [12, 15, 19, 15, 12, 15, 19, 15, 8, 12, 15, 12, 10, 14, 17, 14], hat: true, amb: [90, .4] },
+  voice: { pitch: .95, shift: .9, wave: 'square' },   // 這一關是誰在叫
   title: '火箭發射',
-  subtitle: '全人類的希望，是一顆滷蛋。',
+  subtitle: '發射鈕壞了，工程師先用一顆滷蛋代替。',
   steps: [['hold', '按住伸筷子'], ['up', '太抖就放開'], ['tap', '碰到點一下']],
-  cue: c => c.state === 'ready' ? '' : c.holding ? c.data.shake > .55 ? 'up' : '' : c.data.shake > .15 && c.p > .05 ? 'wait' : '',
+  cue: c => c.state === 'ready' ? '' : c.holding ? c.data.shake > .55 ? c.tell ? 'up' : 'look' : '' : c.data.shake > .15 && c.p > .05 ? 'wait' : '',
   step: c => c.data.shake > .55 || (!c.holding && c.data.shake > .15) ? 1 : 0,
   during(c) {
     const s = c.data.shake;
+    if (c.holding && !c.tell) return '看筷子抖多大，自己決定';
     if (c.holding) return s > .55 ? '太抖了，快放開！' : '按住伸過去，太抖就放開';
     return c.p > .05 ? s > .15 ? '等它穩下來……' : '穩了，再按住！' : '';
   },
-  tip: '一直按住筷子會越來越抖。抖太大就放開喘口氣，再繼續',
-  live: { who: '筷子', place: '火箭發射中心' },
+  tip: '下面的長條是抖動，滿了就滑掉。抖太大就放開喘口氣，再繼續',
+  live: { who: '筷子', place: '火箭發射中心', open: '火箭要飛了，手套不見，先用筷子',
+    news: { idle: ['{s} 秒了，太空人在裡面吃起便當', '{s} 秒，有人在找備用滷蛋'], release: ['差 {c} 公分，滷汁滴在鍵盤上', '{c} 公分，太空人問可以先下來嗎'] }, once: ['滷蛋真的可以用，工程師自己也嚇到', '筷子一次都沒滑，他平常應該很會夾花生'] },
   tool: 'chopsticks',
   crowd: 'mission',
   at: 50,          // 場景錨點與按鈕中心的高度（%）
@@ -35,19 +38,22 @@ PIN.register({
         + A.oval(0, 128, 92, 13, C.ink) + A.shaded('M-142 36 H142 C132 104 74 128 0 128 C-74 128 -132 104 -142 36Z', C.paper, 60) + A.path('M-140 58 H140 L134 74 H-134Z', C.sea) + A.oval(0, 37, 142, 17, C.ink) + A.oval(0, 38, 130, 12, C.wood));
   },
   button: { label: '發射' },
-  bonus: { label: '12 秒內發射', check: c => c.t < 12 },
+  bonus: { label: '筷子沒有抖過頭', check: c => !(c.data.worst > .9) },
   creep: true,
+  gauge: c => c.state === 'ready' ? 1 : c.data.shake, gaugeAll: true,   // 引導牌的長條改成抖動量：滿了就滑掉
   holdTime: 2.6,
   retractTime: 9,
   hint: '按住伸筷子，太抖就放開',
   cueLeft: true,   // 右邊是倒數
   chant: '發射！',
   lines: {
+    early: ['筷子給我好了', '蛋還在等你'],
+    angry: ['我要下班了', '燃料一秒很貴欸'],
     bored: ['咖啡都冷了', '預算要爆了', '我們在等什麼？', '（假裝很忙）', '誰把滷蛋裝上去的', '用筷子是誰的主意', '我午餐少一顆蛋'],
     hope: ['穩住…', '夾好…', '（全場屏息）'],
     sad: ['啊～～～', '欸——！', '蛋滑走了', '撿起來還能用嗎'],
     ready: ['發射！', '按！', '現在！'],
-    cheer: ['發射成功！！', '人類的一大步！', '耶——！'],
+    cheer: ['發射成功！！', '飛了飛了！', '耶——！'],
   },
   init(c) { Object.assign(c.data, { shake: 0, roll: 0, dir: 1, warned: false }); },
   update(c, dt) {
@@ -55,8 +61,9 @@ PIN.register({
     if (c.state === 'pressed') { c.off.x = c.off.r = 0; return; }
     const d = c.data;
     const working = c.holding && c.state === 'reaching';
-    // 按住約 1.4 秒會抖到滑掉，放開半秒左右就穩了
-    d.shake = c.playing ? Math.max(0, Math.min(1, d.shake + (working ? dt / 1.4 : -dt / .55))) : 0;
+    // 按住約 1.5 秒會抖到滑掉（滑過一次以後放寬到 1.8 秒），放開半秒左右就穩了
+    d.shake = c.playing ? Math.max(0, Math.min(1, d.shake + (working ? dt / (c.hard ? 1.1 : c.fails ? 1.8 : 1.5) : -dt / .55))) : 0;
+    d.worst = Math.max(d.worst || 0, d.shake);
     c.jitter = 1 + d.shake * d.shake * 20;
     if (d.shake > .6 && !d.warned) { d.warned = true; c.toolSay(c.pick(['抖抖抖…', '手好痠', '要滑了！'])); }
     if (d.shake < .3) d.warned = false;
@@ -76,16 +83,21 @@ PIN.register({
     c.off.x = (out * 9 * d.dir + Math.sin(c.t * 34) * d.shake * d.shake * 1.1) * c.vmin();
     c.off.r = out * 70 * d.dir + Math.sin(c.t * 27) * d.shake * 7;
   },
+  endings: [
+    ['pot', '發射成功！控制台滴到滷汁，現在換冷氣不能關。'],
+    ['egg', '火箭升空了。太空人打開便當：「我的蛋呢？」'],
+    ['rocket', '發射成功！那顆滷蛋後來還是有人把它吃了。'],
+    ['bomb', '發射成功！方向歪歪的。先鼓掌再說。', '滷蛋滑掉以後，再發射', c => c.fails >= 1],
+  ],
   onPress(c) {
     const r = c.$('.rk-rocket');
     if (r) r.classList.add('launch');
     c.sfx.launch();
-    const text = c.pick([
-      '發射成功！全世界都聞到滷汁的味道。',
-      '火箭升空了。太空人打開便當，發現少了一顆蛋。',
-      '發射成功！滷蛋說：「其實我只是午餐。」',
-    ]);
-    return { delay: 1300, html: `${window.Art.pic('rocket')}<b>${text}</b>` };
+    // 飛出窗外，從大家頭上飛過去
+    const big = document.createElement('div');
+    big.className = 'fx rk-big'; big.innerHTML = window.Art.icon('rocket');
+    c.stage.appendChild(big);
+    return { delay: 1900, html: c.ending().html };
   },
   css: `
 [data-scene=rocket] #btnWrap{width:15vmin;height:17vmin;top:50%}
@@ -95,6 +107,9 @@ PIN.register({
 .rk-window{position:absolute;left:-49vmin;top:-36.5vmin;width:25vmin;height:35vmin;overflow:hidden}
 .rk-rocket{position:absolute;left:12.5vmin;bottom:5.4vmin;width:0;height:18vmin;transition:transform 1.4s ease-in}
 .riso .rk-rocket img{width:18vmin;left:-6vmin;top:0}
+.rk-big{position:absolute;left:50%;top:100%;margin-left:-22vmin;z-index:12;pointer-events:none;animation:rkbig 1.5s .45s cubic-bezier(.5,0,.8,.6) both}
+.riso .rk-big .icon{width:44vmin;height:44vmin;margin:0}
+@keyframes rkbig{0%{transform:none}100%{transform:translate(12vmin,calc(-100vh - 60vmin)) rotate(6deg)}}
 .rk-rocket.launch{transform:translateY(-44vmin)}
 `,
 });

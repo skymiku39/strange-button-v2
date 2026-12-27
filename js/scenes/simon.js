@@ -6,13 +6,15 @@
   PIN.register({
     id: 'simon',
     music: { bpm: 96, root: 261.6, bass: [0, null, null, null, 7, null, null, null, 5, null, null, null, 7, null, null, null], lead: [null, null, 12, null, null, null, 16, null, null, null, 14, null, null, null, 11, null] },
+    voice: { pitch: 1.55, shift: 1.25 },   // 這一關是誰在叫
     title: '老師說',
-    subtitle: '今天的代課老師是一顆按鈕。全世界都是同學。',
+    subtitle: '今天的代課老師是一顆按鈕。你坐第一排。',
     steps: [['hold', '按住不放'], ['up', '碰到就放開'], ['tap', '老師說才點']],
     cue: c => c.state !== 'ready' ? '' : c.fails >= 2 && c.data.on && c.data.real ? 'tap' : 'look',   // 哪句是真的要自己看；失手兩次才直接講
     cueDy: 27,   // 指令牌讓開老師說的那句話
     tip: '手先停在按鈕上。字卡寫「老師說，按！」才可以點，別的都不算',
-    live: { who: '手', place: '三年二班的教室' },
+    live: { who: '手', place: '三年二班的教室', open: '三年二班上課中，老師說話要聽清楚',
+    news: { idle: ['{s} 秒了，後排傳紙條傳了三輪', '{s} 秒，教室外面主任走過去了'], release: ['差 {c} 公分，老師在黑板上畫了一撇', '{c} 公分，隔壁同學幫他捏一把冷汗'] }, once: ['一次都沒被騙，老師準備好的梗沒用完', '一次就按對，隔壁同學想抄他的'] },
     at: 55,          // 場景錨點與按鈕中心的高度（%）
     eye: [4, -14, 25],
     buttonArt(A) {
@@ -44,6 +46,8 @@
     bonus: { label: '老師第一次說就按', check: c => c.data.round === 1 },
     chant: '老師好！',
     lines: {
+      early: ['手舉好', '老師在看了'],
+      angry: ['鐘都打過了', '我要跟我媽說'],
       bored: ['老師，他沒有伸手', '下課了沒', '我想上廁所', '（傳紙條）', '這題會考嗎'],
       hope: ['手放好了！', '要專心聽喔', '（坐好）'],
       sad: ['啊～～～', '老師沒有說！', '他被騙了！', '仔細聽啦'],
@@ -74,7 +78,7 @@
           d.on = true;
           d.real = d.left-- <= 0;
           d.say = d.real ? '老師說，按！' : d.pool.pop();
-          d.t = d.real ? REAL : SAY;
+          d.t = (d.real ? REAL : SAY) * (c.hard ? .72 : 1);
           d.at = c.t;
           c.setBig(d.say);
           c.sfx.chant();
@@ -96,14 +100,16 @@
       d.on = false; d.t = 1; c.setBig('');
       return false;
     },
+    endings: [
+      ['run', '噹噹噹。下課。福利社的熱狗賣完了。'],
+      ['star', '噹噹噹。老師在你手背蓋了一個乖寶寶章，洗不掉。'],
+      ['apple', '噹噹噹。老師說功課是把這顆按鈕抄二十遍。'],
+      ['scissors', '噹噹噹。老師說：「你，明天請家長來。」', '被騙兩次以上，再按到', c => c.fails >= 2],
+    ],
     onPress(c) {
       c.off.r = 0; c.off.y = 0;
       c.sfx.ding();
-      return { html: `${window.Art.pic('apple')}<b>${c.pick([
-        '噹噹噹。下課了。全世界一起衝去福利社。',
-        '噹噹噹。老師在你的手背上貼了一顆星星。',
-        '噹噹噹。老師說：「其實我也是第一天上班。」',
-      ])}</b><p>老師說完 ${c.data.react.toFixed(1)} 秒，你就按了。</p>` };
+      return { html: `${c.ending().html}<p>老師說完 ${c.data.react.toFixed(1)} 秒，你就按了。</p>` };
     },
     css: `
 [data-scene=simon] #btnWrap{width:22vmin;height:18vmin;top:55%}

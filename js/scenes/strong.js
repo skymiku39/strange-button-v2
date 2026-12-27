@@ -1,16 +1,18 @@
 // 大力士：按鈕有肌肉，會把手頂回來。手碰到之後要一直點，壓過它的力氣才算按下去。
 (function () {
-  const PUSH = .115, BACK = .3;   // 每點一下加多少、每秒被頂回多少
+  const PUSH = .115, BACK = .22;   // 每點一下加多少、每秒被頂回多少（失手一次後它會放水）
   PIN.register({
     id: 'strong',
-    music: { bpm: 126, root: 196, bass: [0, null, 7, null, 0, null, 7, null, 5, null, 12, null, 7, null, 2, null], lead: [12, 14, 16, null, 12, null, 16, null, 17, null, 14, null, 16, 14, 11, null], hat: true },
+    music: { bpm: 126, wave: 'sawtooth', root: 196, bass: [0, null, 7, null, 0, null, 7, null, 5, null, 12, null, 7, null, 2, null], lead: [12, 14, 16, null, 12, null, 16, null, 17, null, 14, null, 16, 14, 11, null], hat: true },
+    voice: { pitch: .75, shift: .85 },   // 這一關是誰在叫
     title: '大力士按鈕',
-    subtitle: '沒有人按得動它。全世界買了票來看你試。',
+    subtitle: '到現在沒人按得動它。票都賣完了，換你。',
     steps: [['hold', '按住不放'], ['up', '碰到就放開'], ['tap', '一直狂點']],
     cue: c => c.state === 'ready' ? 'mash' : '',
     gauge: c => c.data.force,
     tip: '手碰到按鈕之後，一直點！它會頂回來',
-    live: { who: '手', place: '馬戲團帳篷' },
+    live: { who: '手', many: '比力氣，一直點', place: '馬戲團帳篷', open: '馬戲團老闆說按得動就退票，到現在沒退過',
+    news: { idle: ['{s} 秒了，爆米花賣到第二輪', '{s} 秒，大力士說他可以等，他沒事'], release: ['差 {c} 公分，大力士打了個哈欠', '{c} 公分，老闆說這樣不能退票'] }, once: ['大力士輸了，說昨天沒睡好', '一口氣壓到底，後面賣爆米花的都停下來看'] },
     at: 47,          // 場景錨點與按鈕中心的高度（%）
     eye: [4, -30, 25],
     buttonArt(A) {
@@ -37,9 +39,12 @@
         + '<div class="st-puck"></div>';
     },
     readyLimit: 4,
+    during: c => c.data.back && c.state !== 'ready' ? '先按住不放，碰到再狂點' : '',   // 剛被頂回來的人多半還在連點
     beat: true,     // 碰到按鈕後，群眾改由這裡喊
-    bonus: { label: '從第一下算起，5 秒內壓倒它', check: c => c.data.took < 5 },
+    bonus: { label: '從第一下算起，4 秒內壓倒它', check: c => c.data.took < 4 },
     lines: {
+      early: ['還沒開始比耶', '怕了喔'],
+      angry: ['爆米花要退錢', '下一場是狗跳火圈'],
       bored: ['我阿公按過，沒動', '爆米花都吃完了', '它一直在秀肌肉', '你有在健身嗎', '（按摩你的肩膀）'],
       hope: ['要比力氣了！', '深呼吸', '用全身的力量！'],
       sad: ['啊～～～', '被頂回來了！', '它根本沒用力', '再來一次！'],
@@ -47,12 +52,12 @@
       ready: ['一直點！', '壓它！！', '用力！！'],
       cheer: ['壓倒了！！', '世界冠軍！', '它哭了！', '太強了吧'],
     },
-    init(c) { Object.assign(c.data, { force: 0, top: 0, since: 0, took: 99, half: false, shout: 0 }); },
+    init(c) { Object.assign(c.data, { force: 0, top: 0, since: 0, took: 99, back: false, half: false, shout: 0 }); },
     update(c, dt) {
       const d = c.data;
       if (c.state !== 'pressed') {
         if (c.state === 'ready' && d.force > 0) {
-          d.force = Math.max(0, d.force - dt * BACK);
+          d.force = Math.max(0, d.force - dt * (c.fails ? BACK * .6 : c.hard ? BACK * 1.7 : BACK));
           d.since += dt;
           if ((d.shout -= dt) <= 0) { d.shout = .45; c.bubbleEl(c.pick(c.people).el, c.pick(['用力！', '壓！', '嘿咻！', '快點點！'])); c.sfx.chant(); }
           // 開始比力氣之後整個被頂回來就算失手（剛點第一下不算）
@@ -61,9 +66,10 @@
             c.report('pushed');
             c.btnSay(c.pick(['哼。', '就這樣？', '我還沒用力']));
             c.sfx.boing();
-            c.nudge(-.45, null);
+            c.nudge(-.25, null);
+            d.back = true;
             c.fail(); c.lock();
-            c.setHint('被頂回來了！再伸過去，點快一點');
+            c.setHint('被頂回來了！先按住不放，碰到再狂點');
           }
         } else if (c.state !== 'ready') { d.force = d.top = d.since = 0; d.half = false; }
         if (c.state === 'ready' && d.force === 0) c.setHint(c.holding ? '放開，然後一直點！' : '一直點！');
@@ -85,13 +91,15 @@
       if (d.force >= 1) { d.took = d.since; return true; }
       return false;
     },
+    endings: [
+      ['dumbbell', '噹！它輸了，問你平常練哪裡。'],
+      ['pie', '噹！它說它今天沒吃早餐，不算。'],
+      ['star', '噹！老闆把牌子上的 0 擦掉，寫了 1。字很醜。'],
+      ['bolt', '噹！鐘飛出去，砸破隔壁攤的水球。老闆要你賠。', '3 秒內壓倒它', c => c.data.took < 3],
+    ],
     onPress(c) {
       c.sfx.ding();
-      return { html: `${window.Art.pic('dumbbell')}<b>${c.pick([
-        '噹！它認輸了，然後問你在哪一間健身房。',
-        '噹！它說：「我只是今天沒吃早餐。」',
-        '噹！牌子上的數字從 0 改成 1。',
-      ])}</b><p>你花了 ${c.data.took.toFixed(1)} 秒壓倒它。</p>` };
+      return { html: `${c.ending().html}<p>你花了 ${c.data.took.toFixed(1)} 秒壓倒它。</p>` };
     },
     css: `
 [data-scene=strong] #btnWrap{width:22vmin;height:19vmin;top:47%}

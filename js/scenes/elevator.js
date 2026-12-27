@@ -5,8 +5,10 @@ PIN.register({
   title: '電梯關門',
   subtitle: '電梯裡的人都在等你按「關」。',
   steps: [['drag', '按住追著它'], ['up', '碰到就放開'], ['tap', '再點一下']],
-  tip: '它會跳開兩三次。手指不要放開，跟著拖過去',
-  live: { who: '手', place: '七樓電梯' },
+  during: c => !c.holding ? '' : c.data.wind > 0 ? '它要跳了！看它歪哪一邊' : '',
+  tip: '它會跳三次，跳之前會先歪向那一邊。手指不要放開，跟著拖過去',
+  live: { who: '手', place: '七樓電梯', open: '七樓電梯，「關」那顆鈕今天不太配合',
+    news: { idle: ['{s} 秒了，阿伯已經走到三樓', '{s} 秒，電梯裡有人開始介紹自己'], release: ['差 {c} 公分，門又開了，沒人進來', '{c} 公分，八樓那位改走樓梯'] }, once: ['門關上了，外面那個人差一步', '門一次就關起來，大家繼續看樓層數字'] },
   at: 40,          // 場景錨點與按鈕中心的高度（%）
   eye: [0, -10, 20],
   buttonArt: A => ({
@@ -26,9 +28,11 @@ PIN.register({
   },
   button: { label: '▶◀' },
   aim: true,
-  bonus: { label: '20 秒內關門', check: c => c.t < 20 },
+  bonus: { label: '猜對兩次它要跳哪邊', check: c => c.data.read >= 2 },
   chant: '關！',
   lines: {
+    early: ['你按著它啊', '門又開了啦'],
+    angry: ['我走樓梯好了', '八樓的還在等'],
     bored: ['快關門啦', '我要遲到了', '為什麼不關…', '（瘋狂看手錶）', '按那個啦', '好擠…'],
     hope: ['對對對', '那顆！', '關——'],
     sad: ['啊～～～', '欸——！', '它跑掉了啦', '你在幹嘛'],
@@ -37,22 +41,26 @@ PIN.register({
   },
   init(c) {
     const d = c.data;
-    d.tx = 0; d.ty = 0; d.dodges = 0; d.maxD = 2 + (Math.random() < .5 ? 1 : 0); d.cool = 0; d.runT = c.rnd(3, 5);
+    d.tx = 0; d.ty = 0; d.dodges = 0; d.wind = 0; d.dir = 1; d.cool = 0; d.read = 0; d.runT = c.rnd(3, 5);
   },
   update(c, dt) {
     const d = c.data;
     d.cool -= dt;
-    const near = (c.state === 'reaching' && c.holding && c.onTarget && c.p > .7) || (c.state === 'ready' && c.readyT > .5);
-    if (near && d.cool <= 0 && d.dodges < d.maxD) {
-      d.dodges++; d.cool = 1;
-      const v = c.vmin();
-      let nx;
-      do { nx = c.pick([-1, 1]) * c.rnd(9, 17) * v; } while (Math.abs(nx - d.tx) < 6 * v);
-      d.tx = nx; d.ty = c.rnd(-4, 6) * v;
-      c.btnSay(c.pick(['嘿！', '不要～', '這邊啦', '抓不到～']));
-      c.sfx.boing();
-      c.report('dodge');
+    // 跳之前先歪向要跳的那一邊（.4 秒），看得懂就能先拖過去。跳完三次就認了
+    const v = c.vmin(), near = c.onTarget && (c.state === 'ready' || (c.state === 'reaching' && c.holding && c.p > .6));
+    if (d.wind > 0) {
+      if ((d.wind -= dt) <= 0) {
+        d.dodges++; d.cool = .3;
+        if ((c.armX - d.from) * d.dir > 2 * v) d.read++;   // 它還沒跳，手就先往對的那邊拖了
+        d.tx += d.dir * c.rnd(12, 17) * v; d.ty = c.rnd(-4, 6) * v;
+        c.sfx.boing();
+        c.report('dodge');
+        if (d.dodges === 3) setTimeout(() => { if (c.state !== 'pressed') c.btnSay('好啦好啦，不跑了'); }, 500);
+      }
+    } else if (near && d.cool <= 0 && d.dodges < 3) {
+      this.windUp(c, c.hard ? .26 : .4);
     }
+    c.off.r += ((d.wind > 0 ? d.dir * 32 : 0) - c.off.r) * Math.min(1, dt * 18);
     c.off.x += (d.tx - c.off.x) * Math.min(1, dt * 14);
     c.off.y += (d.ty - c.off.y) * Math.min(1, dt * 14);
 
@@ -64,14 +72,27 @@ PIN.register({
       setTimeout(() => c.bubbleEl(r, c.pick(['等一下～！', '等等我！！', '不要關——！'])), 700);
     }
   },
+  windUp(c, secs) {
+    const d = c.data;
+    d.wind = secs; d.from = c.armX;
+    d.dir = Math.abs(d.tx) > 12 * c.vmin() ? -Math.sign(d.tx) : c.pick([-1, 1]);
+    c.btnSay(c.pick(['嘿！', '不要～', '這邊啦', '抓不到～']));
+  },
+  // 還沒跳滿三次：點了它就跳，不算失手
+  onTap(c) {
+    if (c.data.dodges >= 3 && c.data.wind <= 0) return true;
+    if (c.data.wind <= 0) this.windUp(c, .15);
+    return false;
+  },
+  endings: [
+    ['lift', '門快關上的時候，阿伯把雨傘伸進來。'],
+    ['walk', '門關上了。超重，嗶嗶嗶。大家都在看你。'],
+    ['question', '門關上了。有人放屁。'],
+    ['run', '門關上了。阿伯走樓梯，比你們先到一樓。', '陪它玩超過 15 秒', c => c.t > 15],
+  ],
   onPress(c) {
     c.sfx.door();
-    const text = c.pick([
-      '門關上了。剛剛跑過來的阿伯，用臉擋住了門。',
-      '門關上了。電梯開始往……旁邊移動。',
-      '門關上了。電梯裡多了一個你沒見過的人。',
-    ]);
-    return { html: `${window.Art.pic('lift')}<b>${text}</b>` };
+    return { html: c.ending().html };
   },
   css: `
 [data-scene=elevator] #btnWrap{width:14vmin;height:14vmin;top:40%}

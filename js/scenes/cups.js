@@ -6,15 +6,18 @@
   PIN.register({
     id: 'cups',
     music: { bpm: 116, root: 196, bass: [0, null, null, 0, null, null, 5, null, 0, null, null, 0, null, null, 7, null], lead: [null, null, 12, null, 15, null, null, null, 12, null, null, 10, null, 7, null, null], hat: true },
+    voice: { pitch: .85, shift: .85 },   // 這一關是誰在叫
+    early: '還沒碰到杯子！按久一點',
     title: '三個杯子',
-    subtitle: '夜市老闆說：猜中就讓你按。按鈕自己也有參加。',
+    subtitle: '十塊錢猜一次。按鈕躲在其中一個杯子裡。',
     steps: [['look', '看它躲哪杯'], ['drag', '按住移過去'], ['tap', '放開再點']],
     cue: c => c.state === 'ready' ? '' : c.data.mode === 'found' ? c.holding && !c.aligned ? c.btnX > c.armX ? 'right' : 'left' : '' : c.data.mode !== 'pick' ? 'look' : c.holding ? 'drag' : '',
     cueDy: -10,   // 指令牌不要擋住杯子
     step: c => c.data.mode === 'pick' || c.data.mode === 'found' ? 1 : 0,
     during: c => !c.holding ? '' : c.data.mode === 'pick' ? '左右拖動，移到你猜的杯子' : c.data.mode === 'found' ? c.aligned ? '找到了！繼續按住' : c.btnX > c.armX ? '找到了！往右拖回來' : '找到了！往左拖回來' : '還沒換完，先看清楚！',
     tip: '先看清楚按鈕躲進哪一個杯子，換完位置再伸手',
-    live: { who: '手', place: '夜市的猜杯子攤位' },
+    live: { who: '手', place: '夜市的猜杯子攤位', open: '夜市老闆說猜中送大獎，獎品蓋著布',
+    news: { idle: ['{s} 秒了，老闆問要不要先買一包糖葫蘆', '{s} 秒，旁邊撈金魚的都過來看'], release: ['差 {c} 公分，老闆說沒掀不算', '{c} 公分，後面有人小聲說不是那個'] }, once: ['一次就猜中，老闆臉很臭', '十塊錢就中了，老闆說等一下，再一次'] },
     bg: '#0f2530',
     at: 57,          // 場景錨點與按鈕中心的高度（%）
     eye: [2, -18, 21],
@@ -52,9 +55,11 @@
     secret: true,    // 播報和提示不能洩漏是哪一個
     holdTime: 1.7,
     hint: '先看清楚它躲在哪裡',
-    bonus: { label: '12 秒內找到它', check: c => c.t < 12 },
+    bonus: { label: '不等它偷看就找到', check: c => !c.data.peeked },
     chant: '按下去！',
     lines: {
+      early: ['手怎麼縮回去了', '先掀再說啊'],
+      angry: ['我珍奶喝完了', '老闆要收攤了喔'],
       bored: ['我記得是左邊', '我也忘了', '（吃臭豆腐）', '老闆手好快', '要不要買一杯珍奶', '是中間啦'],
       hope: ['就是那個！', '確定嗎', '我覺得是旁邊', '（屏住呼吸）'],
       miss: ['是這個嗎', '翻翻看！'],
@@ -69,7 +74,7 @@
       d.x = [-1, 0, 1];                 // 每個杯子目前在哪（-1 左、0 中、1 右）
       d.y = [0, 0, 0]; d.up = [1, 1, 1];   // up：1 掀開、0 蓋住
       d.hit = 1;                        // 按鈕在第幾個杯子
-      d.mode = 'show'; d.left = 1.8; d.swaps = 5; d.sec = SWAP; d.over = 0; d.wait = 0; d.peek = 0; d.open = -1;
+      d.mode = 'show'; d.left = 1.8; d.swaps = c.hard ? 7 : 5; d.sec = SWAP * (c.hard ? .78 : 1); d.over = 0; d.wait = 0; d.peek = 0; d.open = -1;
       this.lay(c);
     },
     lay(c) {
@@ -113,7 +118,7 @@
       } else if (d.mode === 'pick') {
         d.wait += dt;
         // 等太久，按鈕自己掀杯子偷看
-        if (d.wait > 5.5 && !c.holding) { d.wait = 2.5; d.peekT = .9; c.btnSay(c.pick(['噓……我在這裡', '（偷看）', '你是不是忘了'])); c.report('peekout'); }
+        if (d.wait > 5.5 && !c.holding) { d.wait = 2.5; d.peekT = .9; d.peeked = true; c.btnSay(c.pick(['噓……我在這裡', '（偷看）', '你是不是忘了'])); c.report('peekout'); }
         d.peekT = Math.max(0, (d.peekT || 0) - dt);
         const near = c.state === 'reaching' && c.holding && c.p > .8 ? [0, 1, 2].findIndex(i => Math.abs(c.armX - c.stage.clientWidth / 2 - d.x[i] * d.far * c.vmin()) < 11 * c.vmin()) : -1;
         if (near >= 0 && near === d.at) d.over += dt; else { d.over = 0; d.at = near; }
@@ -122,7 +127,7 @@
           c.sfx.boing();
           if (near === d.hit) { d.mode = 'found'; d.fix = .3; d.fixTo = (c.armX - c.stage.clientWidth / 2) / c.vmin() / d.far; c.btnSay(c.pick(['被你找到了！', '你怎麼知道', '終於！'])); c.setHint('找到了！繼續按住……'); }
           else {
-            d.mode = 'wrong'; d.left = 1.7;
+            d.mode = 'wrong'; d.left = 1.1;
             c.report('empty', { where: WHERE[Math.round(d.x[near]) + 1] });
             c.fail(); c.lock();
             c.setHint('空的！放開，看清楚它在哪');
@@ -130,13 +135,13 @@
         }
       } else if (d.mode === 'wrong') {                   // 翻開空杯，再公布答案，重新洗
         ease(d.open, 1, 12);
-        if (d.left < 1.1) { d.mode = 'reveal'; }
+        if (d.left < .75) { d.mode = 'reveal'; }
       } else if (d.mode === 'reveal') {
         ease(d.hit, .55, 10);
-        if (d.left < -.3) { d.mode = 'close'; d.left = .5; }
+        if (d.left < 0) { d.mode = 'close'; d.left = .35; }
       } else if (d.mode === 'close') {
         [0, 1, 2].forEach(i => ease(i, 0, 12));
-        if (d.left <= 0) { d.up = [0, 0, 0]; d.open = -1; d.mode = 'mix'; d.swaps = 4; d.sec = SWAP * 1.2; c.setHint('看清楚……'); this.swap(c); }
+        if (d.left <= 0) { d.up = [0, 0, 0]; d.open = -1; d.mode = 'mix'; d.swaps = 3; d.sec = SWAP; c.setHint('看清楚……'); this.swap(c); }
       } else if (d.mode === 'found') {
         ease(d.hit, 1, 12);
         if ((d.fix -= dt) > 0) d.x[d.hit] += (d.fixTo - d.x[d.hit]) * Math.min(1, dt * 14);   // 按鈕自己挪到指尖下面
@@ -151,13 +156,15 @@
       } else d.told = false;
       this.lay(c);
     },
+    endings: [
+      ['jar', '猜中了！獎品是一個塑膠杯，就桌上那種。'],
+      ['gem', '猜中了！老闆說獎品發完了，給你一包面紙。'],
+      ['fish', '猜中了！它說杯子裡都是珍奶味。'],
+      ['drink', '猜中了！你花了三十塊，贏到一個十塊的杯子。', '猜錯兩次以上，再猜中', c => c.fails >= 2],
+    ],
     onPress(c) {
       c.sfx.ding();
-      return { html: `${window.Art.pic('gem')}<b>${c.pick([
-        '猜中了！獎品是一個杯子，跟剛剛那三個一模一樣。',
-        '猜中了！老闆掀開另外兩個杯子，裡面是兩顆比較害羞的按鈕。',
-        '猜中了！按鈕說它在裡面聞到臭豆腐，差點自己跑出來。',
-      ])}</b>` };
+      return { html: c.ending().html };
     },
     css: `
 [data-scene=cups] #btnWrap{width:17vmin;height:15vmin;top:57%}

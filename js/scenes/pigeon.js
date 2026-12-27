@@ -4,8 +4,9 @@ PIN.register({
   music: { bpm: 132, root: 196, bass: [0, null, null, null, null, null, -5, null, null, null, null, null], lead: [null, null, 7, null, 4, null, null, null, 5, null, 2, null, 12, null, 11, null, 9, null, 7, null, null, null, null, null], wave: 'square' },
   title: '鴿子廣場',
   subtitle: '廣場上的鴿子，都在等那顆麵包被按下去。',
-  tip: '這關開始要瞄準：按住不放，左右拖到按鈕正上方',
-  live: { who: '手', place: '鴿子廣場' },
+  tip: '這關要瞄準：按住不放，左右拖到它正上方。它怕癢，靠近會扭來扭去',
+  live: { who: '手', place: '鴿子廣場', open: '鴿子廣場的按鈕被鴿子包圍了，牠們在等飯',
+    news: { idle: ['{s} 秒了，鴿子越來越多，記者被站了兩隻', '{s} 秒，賣飼料的阿伯生意很好'], release: ['差 {c} 公分，鴿子先把位子佔回去了', '{c} 公分，一隻鴿子從手上走過去'] }, once: ['一次按到，鴿子一隻都沒嚇飛', '麵包一按就扁，掃地阿姨在旁邊看很久了'] },
   crowd: 'pigeon',
   at: 46,          // 場景錨點與按鈕中心的高度（%）
   eye: [0, 0, 23],
@@ -31,6 +32,7 @@ PIN.register({
   bonus: { label: '耐心還剩七成以上', check: c => c.patience >= 70 },
   chant: '咕！',
   lines: {
+    angry: ['咕！！咕！！', '（啄你的鞋）', '（瞪）'],
     bored: ['咕…', '咕咕？', '（啄地板）', '咕～～', '咕咕咕……', '（歪頭）'],
     hope: ['咕？', '咕咕！', '（伸長脖子）'],
     sad: ['咕～～～', '咕咕！？', '咕……'],
@@ -44,7 +46,7 @@ PIN.register({
     if (c.p > .55 && c.state !== 'pressed') {
       const k = (c.p - .55) / .45;
       c.off.r = Math.sin(c.t * 28) * 9 * k;
-      d.wob = Math.sin(c.t * 11) * 1.5 * k;
+      d.wob = Math.sin(c.t * (c.hard ? 3.2 : 2.6)) * (c.hard ? 10 : 6) * k;   // 越靠近扭得越開，手要跟著拖
       d.gig -= dt;
       if (d.gig <= 0) {
         d.gig = 1.6;
@@ -56,14 +58,15 @@ PIN.register({
     }
     c.off.x = (d.x + d.wob) * c.vmin();
   },
+  endings: [
+    ['shoe', '麵包扁了，鴿子吃完就飛走。長椅先不要坐。'],
+    ['dove', '鴿子一起飛起來，你的頭髮上中了一發。'],
+    ['run', '三隻鴿子合力把麵包叼走，叼到一半吵起來。'],
+    ['pie', '鴿子等太久，叼走你一隻鞋。左腳的。', '失手兩次以上，再按到', c => c.fails >= 2],
+  ],
   onPress(c) {
     c.sfx.flap();
-    const text = c.pick([
-      '麵包按鈕被按扁了。鴿子們滿意地離開，留下了……你知道的。',
-      '所有鴿子同時起飛，在天空排成一顆按鈕的形狀。',
-      '鴿子們向你鞠躬，然後把按鈕抬走了。',
-    ]);
-    return { html: `${window.Art.pic('dove')}<b>${text}</b>` };
+    return { html: c.ending().html };
   },
   css: `
 [data-scene=pigeon] #btnWrap{width:22vmin;height:15vmin;top:46%}

@@ -136,8 +136,9 @@
     try {
       const o = JSON.parse(raw || '{}');
       const obj = v => v && typeof v === 'object' ? v : {};
-      return { stars: obj(o && o.stars), clips: obj(o && o.clips), overtime: (o && +o.overtime) || 0 };
-    } catch (e) { return { stars: {}, clips: {}, overtime: 0 }; }
+      return { stars: obj(o && o.stars), clips: obj(o && o.clips), times: obj(o && o.times), goals: obj(o && o.goals), ends: obj(o && o.ends), awards: obj(o && o.awards), plays: obj(o && o.plays),
+        presses: (o && +o.presses) || 0, streak: (o && +o.streak) || 0, papers: (o && +o.papers) || 0, overtime: (o && +o.overtime) || 0 };
+    } catch (e) { return loadProgress('{}'); }
   }
   function saveStars(prog, id, stars) {
     const before = prog.stars[id] || 0;

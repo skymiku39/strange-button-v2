@@ -2,43 +2,49 @@
 // 它會提起玩家真的做過的事：從剪報簿挑兩件（MEMO 的編號是 commentary.js 的 HEADLINES）。
 (function () {
 const MEMO = {
-  idle: '有一次你發呆了很久。我以為你在想我。',
-  cruel: '有一次你停在離我很近的地方，然後放開了。',
-  tired: '有一次你碰到了我，卻一直沒有按。你的手很溫暖。',
-  none: '有一次你什麼都沒做。那次我們對看了很久。',
-  released: '你放開過好幾次。每一次我都以為是最後一次。',
-  once: '有一次你一下子就按到我了。我還沒準備好。',
-  wrong: '你買過別的飲料。我沒有生氣。',
-  caught: '在公車上，我其實沒有睡著。',
-  scared: '在博物館你嚇到我了。可是你有等我。',
-  pushed: '在馬戲團比力氣那次，最後我有偷偷讓你。',
-  fooled: '在教室裡我騙過你。你每一次都相信我。',
-  ignored: '在教室裡我說「按」，你沒有動。我以為你不想理我。',
-  grab: '在娃娃機裡，我有偷偷跳過去一點。你有發現嗎？',
-  empty: '在夜市我躲在杯子裡。其實我一直希望你猜對。',
-  wrongway: '在鏡子裡，你往反方向找我找了好久。',
-  zapped: '在攝影棚電到你，對不起。我笑得太大聲了。',
-  slip: '那顆滷蛋是我。你夾了好多次都沒有放棄。',
-  passed: '有一年新年過去了，只有你跟我沒有動。',
-  offbeat: '演唱會那天你沒跟上拍子。我覺得那樣比較好聽。',
-  'photo-selfie': '那張照片拍到的全是你的臉。我留了一張。',
-  'photo-cap': '那張照片一片黑。可是我知道你在那裡。',
+  idle: '你上次發呆好久。我還以為你去上廁所。',
+  cruel: '有一次你都快碰到了，結果放手。我有點氣。',
+  tired: '有一次你手放在我頭上，一直不按。很重。',
+  none: '有一次你什麼都沒做，我們就在那邊互看。',
+  released: '你放手放好幾次了，我有在數。',
+  once: '有一次你一下就按到了，我眼睛還沒閉。',
+  wrong: '你那次買了別的飲料。我有看到。',
+  caught: '公車那次，我是裝睡的。',
+  scared: '博物館那次你嚇到我了。後來有好一點。',
+  pushed: '比力氣那次我有讓你。真的。',
+  fooled: '當老師那次我騙你，你怎麼每次都信。',
+  ignored: '當老師那次我都喊「按」了，你還不動。',
+  grab: '娃娃機那次，我有往你那邊跳，你有看到嗎？',
+  empty: '夜市那次我在杯子裡一直敲，你都沒聽到。',
+  wrongway: '鏡子那次你一直往反邊跑，我笑到不行。',
+  zapped: '電到你那次對不起，不過你頭髮很好笑。',
+  slip: '那顆滷蛋是我。你夾得我好痛。',
+  passed: '跨年那次都喊到零了，你在發什麼呆。',
+  offbeat: '演唱會那天你拍子好爛。',
+  'photo-selfie': '那張大臉照我有洗出來，貼在冰箱上。',
+  'photo-cap': '那張照片整張黑的，我還是洗出來了。',
 };
 PIN.register({
   id: 'finale',
   music: { bpm: 52, root: 220, lead: [0, null, 7, null, 12, null, null, null, -4, null, 3, null, 8, null, null, null, -5, null, 2, null, 7, null, null, null, null, null, null, null, null, null, null, null] },
   title: '只剩它',
-  subtitle: '它不躲了。',
-  cue: c => c.data.i < c.data.story.length ? 'wait' : '',   // 想提早按還是可以
-  hint: '它有話想說，聽完再按',
-  tip: '不用急，這一關耐心不會因為等待下降',
+  subtitle: '這次它沒有躲。',
+  steps: [['look', '聽它說完'], ['hold', '按住不放'], ['tap', '放開再點']],
+  step: c => c.data.i < c.data.story.length ? 0 : 1,
+  creep: true, retractTime: 5,   // 聽到一半放手沒關係，手慢慢縮回去
+  onSkip(c) { if (c.data.i < c.data.story.length) c.data.left = Math.min(c.data.left, .1); },   // 點一下聽下一句
+  follow: c => c.data.i < c.data.story.length,   // 還在說：手指按著也沒關係
+  cue: c => c.data.i < c.data.story.length ? c.holding ? 'hold' : 'wait' : c.holding && c.state === 'ready' ? 'up' : '',   // 想提早按還是可以
+  during: c => c.data.i < c.data.story.length ? c.holding ? '手可以先伸過去，聽它說完' : '聽它說完。點一下，聽下一句' : c.holding ? '' : '它說完了。按住，把手伸過去',
+  hint: '它有話想說。點一下，聽下一句',
+  tip: '不用急，這一關不會扣耐心。嫌它講太慢就點一下',
   live: { who: '手', place: '一片空白' },
   at: 50,          // 場景錨點與按鈕中心的高度（%）
   eye: [4, -5, 34],
   buttonArt: A => (A.dome()),
   props(A) {
     const C = A.C;
-    return A.back(A.box(-1000, -1000, 2000, 2000, C.paper) + [900, 640, 420, 250].map((r, i) => `<circle r="${r}" fill="${i % 2 ? C.paper : '#fbeccb'}"/>`).join('') + A.oval(0, 78, 150, 24, C.sand) + '<ellipse cx="0" cy="78" rx="150" ry="24" fill="url(#dk)" opacity=".5"/>') + '<div class="fn-say"></div>';
+    return A.back(A.box(-1000, -1000, 2000, 2000, C.sand) + [900, 640, 420, 250].map((r, i) => `<circle r="${r}" fill="${i % 2 ? C.sand : C.cream}"/>`).join('') + A.oval(0, 78, 150, 24, C.wood) + '<ellipse cx="0" cy="78" rx="150" ry="24" fill="url(#dk)" opacity=".5"/>') + '<div class="fn-say"></div>';
   },
   quiet: true,
   holdTime: 3.2,
@@ -48,8 +54,8 @@ PIN.register({
   lines: { sad: ['…', '沒關係'], tired: ['…'], cheer: ['……', '謝謝', '晚安', '回家吧'] },
   init(c) {
     const memo = c.L.shuffle(c.clips.filter(k => MEMO[k]), Math.random).slice(0, 2).map(k => MEMO[k]);
-    c.data.story = ['你來了。', ...memo, '全世界都在等我被按下去。', '可是從來沒有人問我，我在等什麼。', '其實我也在等。',
-      '等一個人，不是因為大家在催，才伸手。', '……好了，我說完了。', '你可以按了。'];
+    c.data.story = ['你來了。', ...memo, '全世界都在等我被按下去。', '可是我每次都不知道會被誰按。', '前面那十九顆，都是我。',
+      '換裝很累，尤其是滷蛋那次。', '好，講完了。', '按吧，小力一點。'];
     c.data.i = 0; c.data.left = 1;
   },
   update(c, dt) {
@@ -63,16 +69,22 @@ PIN.register({
       d.left = 2.7;
     }
   },
+  endings: [
+    ['heart', '它閉上眼睛睡著了。大家小聲地把椅子收一收。', '最後一關，聽它把話說完', () => true],
+    ['button', '按下去了。它話講到一半，嘴巴還開著。', '最後一關，不讓它說完', () => true],
+  ],
   onPress(c) {
     c.$('.fn-say').textContent = '';
     const heard = c.data.i >= c.data.story.length;
-    return { delay: 1800, clip: heard ? 'finale-heard' : 'finale-early', headline: heard ? '第一次有人先聽它說完，才伸手' : '全世界等到了，它還沒等到', html: heard
-      ? `${window.Art.pic('heart')}<b>它閉上眼睛。全世界安靜了一秒，然後各自回家，做自己的事。</b><p>這是第一次，沒有人在等任何東西。</p>`
-      : `${window.Art.pic('button')}<b>按下去了。它好像還有話沒說完。</b>` };
+    c.ending(heard ? 0 : 1);
+    return { delay: 1800, clip: heard ? 'finale-heard' : 'finale-early', headline: heard ? '他先聽它把話講完，才按下去' : '它話都還沒講完，他就按了', html: heard
+      ? `${window.Art.pic('heart')}<b>它閉上眼睛睡著了。大家小聲地把椅子收一收。</b><p>回家記得關燈。</p>`
+      : `${window.Art.pic('button')}<b>按下去了。它話講到一半，嘴巴還開著。</b>` };
   },
   css: `
 [data-scene=finale] #btnWrap{width:27.5vmin;height:20.75vmin;top:50%}
-.fn-say{position:absolute;left:0;top:-23vmin;transform:translate(-50%,-50%);width:min(88vw,900px);text-align:center;color:#17323d;font-weight:900;font-size:clamp(20px,5vmin,40px);line-height:1.5}
+.fn-say{position:absolute;right:20vmin;top:-14vmin;transform:translateY(-50%);width:min(34vw,56vmin);text-align:right;z-index:2;color:#17323d;font-weight:900;font-size:clamp(20px,5vmin,40px);line-height:1.5}
+@media (max-aspect-ratio:3/4){.fn-say{right:auto;left:0;top:22vmin;transform:translate(-50%,-50%);width:88vw;text-align:center}}
 .fn-say.on{animation:fnin .8s ease-out}
 @keyframes fnin{0%{opacity:0}100%{opacity:1}}
 `,

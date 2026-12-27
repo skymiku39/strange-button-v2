@@ -1,13 +1,17 @@
 // 鏡子：整個畫面是理髮廳的鏡子，手往右拖，鏡子裡的手往左走。按鈕坐在有輪子的理髮椅上滑來滑去。
 PIN.register({
   id: 'mirror',
-  music: { bpm: 108, root: 174.6, bass: [0, null, null, 7, null, null, 4, null, 5, null, null, 0, null, null, 7, null], lead: [null, 16, null, null, 14, null, null, null, null, 12, null, null, 11, null, 7, null], hat: true },
+  music: { bpm: 108, wave: 'sine', root: 174.6, bass: [0, null, null, 7, null, null, 4, null, 5, null, null, 0, null, null, 7, null], lead: [null, 16, null, null, 14, null, null, null, null, 12, null, null, 11, null, 7, null], hat: true },
+  voice: { pitch: 1.1, wave: 'triangle' },   // 這一關是誰在叫
   title: '鏡子裡',
   subtitle: '你看到的是鏡子。按鈕正在剪頭髮，但是它沒有頭髮。',
   steps: [['drag', '反方向拖'], ['up', '碰到就放開'], ['tap', '再點一下']],
-  during: c => !c.holding ? '' : c.aligned ? '對準了！繼續按住' : c.btnX > c.armX ? '按鈕在右邊，要往左拖' : '按鈕在左邊，要往右拖',
+  cue: c => c.state === 'reaching' && c.holding && !c.aligned && !(c.data.lost > 2.5) ? 'drag' : '',   // 走反一陣子才直接講方向
+  during: c => !c.holding ? '' : c.aligned ? '對準了！繼續按住' : !(c.data.lost > 2.5) ? '拖拖看，方向是相反的' : c.btnX > c.armX ? '按鈕在右邊，要往左拖' : '按鈕在左邊，要往右拖',
+  cueFar: 18,
   tip: '鏡子裡左右相反：想往右，就往左拖',
-  live: { who: '鏡子裡的手', place: '街角的理髮廳' },
+  live: { who: '鏡子裡的手', place: '街角的理髮廳', open: '理髮廳來了一位客人，沒有頭髮',
+    news: { idle: ['{s} 秒了，設計師把同一撮頭髮剪了四次', '{s} 秒，等的客人看完三本雜誌'], release: ['差 {c} 公分，設計師問你要染嗎', '{c} 公分，鏡子裡的人也愣住了'] }, once: ['一次就走對，連設計師都嚇到', '他平常左右不分，這次剛好對了'] },
   at: 50,          // 場景錨點與按鈕中心的高度（%）
   eye: [4, -34, 25],
   buttonArt(A) {
@@ -44,15 +48,17 @@ PIN.register({
   mirror: true,    // 拖動與方向鍵都左右相反
   holdTime: 2,
   hint: '按住伸手，拖動方向是相反的！',
-  bonus: { label: '12 秒內按到它', check: c => c.t < 12 },
+  bonus: { label: '沒有往反邊跑掉', check: c => !c.data.back },
   chant: '按下去！',
   lines: {
+    early: ['手怎麼不見了', '再過來一點'],
+    angry: ['我預約兩點的', '後面還有三個人'],
     bored: ['剪好了沒', '你的手在哪一邊', '（翻雜誌）', '我只要修一點點', '它明明沒有頭髮'],
     hope: ['另一邊另一邊', '反過來！', '你的右邊是它的左邊'],
     miss: ['反了反了', '往另一邊！', '是鏡子啦'],
     sad: ['啊～～～', '又走反了！', '我頭好暈'],
     ready: ['對準了！', '按！', '不要動剪刀'],
-    cheer: ['按到了！！', '好帥！', '哪一個才是真的你', '收工！'],
+    cheer: ['按到了！！', '好帥！', '旁邊再修一點', '收工！'],
   },
   init(c) {
     const d = c.data;
@@ -60,12 +66,23 @@ PIN.register({
     c.off.x = this.x(c);
   },
   // 椅子慢慢左右滑，直式畫面收窄一點
-  x(c) { const w = Math.min(34 * c.vmin(), c.stage.clientWidth / 2 - 16 * c.vmin()); return c.data.side * w * Math.cos(c.t * .55); },
-  update(c) {
+  x(c) { const w = Math.min(34 * c.vmin(), c.stage.clientWidth / 2 - 16 * c.vmin()); return c.data.side * w * Math.cos(c.t * (c.hard ? .85 : .62)); },
+  update(c, dt) {
+    if (c.holding && !c.aligned && c.playing) c.data.lost = (c.data.lost || 0) + dt;
     const d = c.data;
     if (c.state === 'pressed') return;
     // 手碰到它，椅子就停住
-    if (c.state !== 'ready') { if (d.stop) { d.stop = false; d.shift = this.x(c) - c.off.x; } d.shift = (d.shift || 0) * .97; c.off.x = this.x(c) - d.shift; }
+    if (c.state !== 'ready') { if (d.stop) { d.stop = false; d.shift = this.x(c) + (d.slide || 0) - c.off.x; } d.shift = (d.shift || 0) * .97; 
+      // 快碰到時，椅子被踢了一下，往反方向滑走一次
+      if (!d.kicked && c.playing && c.holding && c.aligned && c.p > .66) {
+        d.kicked = true; d.slideTo = -Math.sign(c.off.x || 1) * 19 * c.vmin();
+        c.nudge(-.12, null); c.sfx.boing();
+        c.btnSay(c.pick(['啊，誰踢我椅子', '輪子沒鎖！', '等一下等一下']));
+      }
+      d.slide = (d.slide || 0) + ((d.slideTo || 0) - (d.slide || 0)) * Math.min(1, dt * 5);
+      const far = c.stage.clientWidth / 2 - 14 * c.vmin();
+      c.off.x = Math.max(-far, Math.min(far, this.x(c) - d.shift + d.slide));
+    }
     else d.stop = true;
     c.off.r = c.state === 'ready' ? 0 : Math.sin(c.t * 1.1 + 1) * 1.5;
     // 玩家自己往反方向拖遠了：每次伸手播報一次（椅子滑走的不算）
@@ -74,18 +91,20 @@ PIN.register({
     if (!c.holding) { d.armed = true; d.away = 0; return; }
     d.away = Math.max(0, d.away - move * Math.sign(c.btnX - c.armX));
     if (d.armed && d.away > 13 * c.vmin()) {
-      d.armed = false;
+      d.armed = false; d.back = true;
       c.report('wrongway', { side: c.armX < c.btnX ? '左' : '右' });
       c.btnSay(c.pick(['你要去哪裡', '反了喔', '那邊是牆壁']));
     }
   },
+  endings: [
+    ['scissors', '喀嚓。剪好了，跟剛剛一模一樣。收你六百。'],
+    ['walk', '喀嚓。它說後面可以再短一點。它沒有後面。'],
+    ['button', '喀嚓。設計師問要不要加洗，它說好。'],
+    ['question', '喀嚓。剪歪了。設計師說回家洗一洗就好。', '在鏡子裡迷路超過 12 秒', c => c.t > 12],
+  ],
   onPress(c) {
     c.sfx.clap();
-    return { html: `${window.Art.pic('scissors')}<b>${c.pick([
-      '喀嚓。剪好了。它看起來跟剛剛一模一樣，但是它很滿意。',
-      '喀嚓。鏡子裡的你先放下手，你才放下。',
-      '喀嚓。理髮師轉過身來，也是一顆按鈕。',
-    ])}</b>` };
+    return { html: c.ending().html };
   },
   css: `
 [data-scene=mirror] #btnWrap{width:23vmin;height:19vmin;top:50%}

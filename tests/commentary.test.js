@@ -24,7 +24,7 @@ test('放開時會拿上一次來比較', () => {
   const log = C.create(info, () => 0);
   C.report(log, 'release', 1, { cm: 10 });
   assert.equal(C.report(log, 'release', 2, { cm: 4 }).news, '比上次近了 6 公分，但還是放開了');
-  assert.equal(C.report(log, 'release', 3, { cm: 9 }).news, '比上次還遠了 5 公分，全球專家看不懂');
+  assert.equal(C.report(log, 'release', 3, { cm: 9 }).news, '比上次還遠了 5 公分，越按越回去');
 });
 
 test('同一種快訊不會連續播同一句', () => {
@@ -44,13 +44,13 @@ test('頭條與回顧來自實際操作', () => {
   C.report(log, 'start', 4, { idle: 0 });
   C.report(log, 'ready', 6);
   C.report(log, 'press', 7);
-  assert.equal(C.headline(log, true), '曾在 3.1 公分前放開，全世界至今無法釋懷');
+  assert.equal(C.headline(log, true), '剩 3.1 公分的時候，他把手放開了');
   assert.deepEqual(C.recap(log, 4).map(o => o.kind), ['release', 'press']);
   const clean = C.create(info);
   C.report(clean, 'start', 1, { idle: 1 });
   C.report(clean, 'press', 3);
-  assert.equal(C.headline(clean, true), '一次就按下去，主播來不及喝水');
-  assert.equal(C.headline(C.create(info), false), '全球直播落幕：從頭到尾沒有人伸手');
+  assert.equal(C.headline(clean, true), '一次就按到，便當都還沒發完');
+  assert.equal(C.headline(C.create(info), false), '收播了，他從頭到尾沒有伸手');
 });
 
 test('回顧太多時留下重要的，並照時間排列', () => {

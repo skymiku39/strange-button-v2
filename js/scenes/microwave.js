@@ -7,9 +7,11 @@ PIN.register({
   subtitle: '全世界的貓都在等。可是「開」是一隻老鼠。',
   steps: [['hold', '按住守著'], ['up', '碰到就放開'], ['tap', '馬上點一下']],
   during: c => !c.holding ? '' : c.data.mode === 'hide' ? '它躲起來了，按住守著' : c.data.lick > 0 ? '貓在舔毛，繼續按住' : '繼續按住，把貓掌伸過去',
+  cueAt: c => c.tall ? c.btnY - 62 * c.vmin() : 0,   // 直拿時放在層架上面，不要擋住微波爐的窗
   tip: '老鼠躲進洞裡時手指繼續按住，等它出來',
   readyLimit: 9,   // 等太久會先躲回去，不會用到
-  live: { who: '貓掌', place: '一台微波爐' },
+  live: { who: '貓掌', place: '一台微波爐', open: '微波爐剩一秒，全家的貓都到齊了',
+    news: { idle: ['{s} 秒了，貓把杯子推到桌邊', '{s} 秒，貓群一起看向攝影機'], release: ['剩 {c} 公分，貓掌收回去洗臉', '剩 {c} 公分，牠忽然想到要睡覺'] }, once: ['貓掌一拍就開，老鼠跳到冰箱後面', '一次就拍到，貓轉頭去睡覺了'] },
   tool: 'paw',
   crowd: 'cat',
   at: 44,          // 場景錨點與按鈕中心的高度（%）
@@ -36,6 +38,7 @@ PIN.register({
   voicePitch: 2.2,
   chant: '喵！',
   lines: {
+    angry: ['嘶——', '（把杯子推下桌）', '喵！！！！'],
     bored: ['喵～', '（尾巴拍地板）', '喵嗚……', '（盯著洞口）', '那一秒怎麼這麼久', '（伸懶腰）', '喵？'],
     hope: ['喵？', '喵喵…', '（耳朵豎起來）'],
     sad: ['喵～～～～', '嗚喵！', '喵嗚……'],
@@ -83,7 +86,7 @@ PIN.register({
       }
     } else if (d.mode === 'brave') {
       if (c.state === 'idle') d.mode = 'out';
-      if (c.state === 'ready' && c.readyT > 1.8) {
+      if (c.state === 'ready' && c.readyT > (c.hard ? 1 : 1.8)) {
         hide(c.rnd(1.2, 1.8));
         c.btnSay('吱！！');
         c.report('hide', { held: c.holding });
@@ -99,18 +102,20 @@ PIN.register({
     c.off.s = d.size;
     c.off.r = d.mode !== 'hide' && c.p > .3 ? Math.sin(c.t * 45) * 3 : 0;   // 怕到發抖
   },
+  endings: [
+    ['button', '叮！門一開，裡面還有一隻小的。'],
+    ['cheese', '叮！裡面是一塊起司。它在熱自己的宵夜。'],
+    ['jar', '叮！裡面是空的。它嘴邊有渣。'],
+    ['fish', '叮！是魚。熱過頭了，整間都是味道。', '守超過 15 秒才抓到', c => c.t > 15],
+  ],
   onPress(c) {
     c.sfx.ding();
-    const r = c.pick([
-      { e: 'button', t: '叮！裡面是一顆更小的按鈕，也有老鼠耳朵。' },
-      { e: 'cheese', t: '叮！裡面是一塊起司。原來它在幫自己熱宵夜。' },
-      { e: 'jar', t: '叮！裡面空空的。它已經先吃完了。所有的貓一起轉頭看它。' },
-    ]);
+    const r = c.ending();
     const food = c.$('.mw-food');
-    if (food) food.innerHTML = window.Art.icon(r.e);
+    if (food) food.innerHTML = window.Art.icon(r.pic);
     const disp = c.$('.mw-disp');
     if (disp) disp.textContent = '0:00';
-    return { html: `${window.Art.pic(r.e)}<b>${r.t}</b>` };
+    return { html: r.html };
   },
   css: `
 .mw-food{position:absolute;left:-13.1vmin;top:-.4vmin;width:0;height:0}

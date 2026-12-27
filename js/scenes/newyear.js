@@ -1,7 +1,7 @@
 // 跨年倒數：要在數到 0 的那一刻點火。最後的「1～～～」每次拖的長度不一樣，不能用背的。
 // 沒點到就重數一次。按鈕很害羞，手越靠近它縮得越小。
 (function () {
-const NY = { STEP: .7, HOLD: .6, GAP: 1.3 };   // 每個數字幾秒、0 停留幾秒（這段時間點都算準）、重數前停幾秒
+const NY = { STEP: .7, HOLD: .6, GAP: .8 };   // 每個數字幾秒、0 停留幾秒（這段時間點都算準）、重數前停幾秒
 PIN.register({
   id: 'newyear',
   music: { root: 110, pad: [0, 7, 12, 16], amb: [700, .05] }   /* 沒有拍子，不要干擾倒數 */,
@@ -9,8 +9,11 @@ PIN.register({
   subtitle: '全世界一起倒數。數到 0 的時候，煙火要剛好飛上去。',
   steps: [['hold', '按住不放'], ['up', '碰到就放開'], ['tap', '數到 0 才點']],
   cue: c => c.state === 'ready' && !c.data.now.zero ? 'wait' : '',
+  cueAt: c => c.btnY - (c.tall ? 40 : 9) * c.vmin(),   // 放在按鈕旁邊（直拿時再高一點），不要壓到倒數的數字和招牌
+  cueFar: 13,
   tip: '手先停在按鈕上，數到 0 的那一刻再點。最後的「1～～」會拖多久沒人知道',
-  live: { who: '手', place: '跨年會場' },
+  live: { who: '手', place: '跨年會場', open: '跨年會場擠了三十萬人，廁所排到明年',
+    news: { idle: ['{s} 秒了，主持人開始報捷運時刻表', '{s} 秒，煙火師傅說引線會受潮'], release: ['差 {c} 公分，煙火師傅又坐下了', '{c} 公分！前排把香檳塞回去了'] }, once: ['剛好零點，一秒都沒差', '一次就點到，大家可以去搭捷運了'] },
   at: 52,          // 場景錨點與按鈕中心的高度（%）
   eye: [0, -20, 21],
   buttonArt: A => ({
@@ -33,9 +36,11 @@ PIN.register({
   beat: true,     // 群眾跟著倒數喊數字，不喊口號
   bonus: { label: '第一次數到 0 就點火', check: c => c.data.round === 1 },
   lines: {
+    early: ['手很冰是不是', '你要先放上去啊'],
+    angry: ['我腳沒感覺了', '隔壁那場都放完了'],
     bored: ['好冷…', '明年了沒', '我的飲料喝完了', '腳好冰', '倒數卡住了嗎', '一～～～～～'],
     hope: ['來了！', '要點了！', '（屏息）'],
-    sad: ['啊～～～', '欸——！', '今年過不完了', '又要重數'],
+    sad: ['啊～～～', '欸——！', '我末班車沒了啦', '又要重數'],
     ready: ['還沒還沒…', '數到 0 喔', '等一下…'],
     cheer: ['新年快樂！！', '耶——！', '好漂亮！'],
   },
@@ -45,7 +50,7 @@ PIN.register({
     const d = c.data;
     d.round++;
     d.start = c.t;
-    d.opts = { from: d.round === 1 ? 10 : 5, step: NY.STEP, stretch: c.rnd(.3, 1.6), hold: NY.HOLD };
+    d.opts = { from: d.round === 1 ? 10 : 3, step: NY.STEP, stretch: c.rnd(.3, 1.6), hold: d.hold = c.hard ? .42 : NY.HOLD };
     d.num = null; d.passed = d.charged = false;
   },
   count(c) {
@@ -56,7 +61,7 @@ PIN.register({
       if (!d.passed) {
         d.passed = true;
         // 手早就停在按鈕上卻沒點，算一次失手；剛好這時才碰到的不算
-        d.charged = c.state === 'ready' && c.readyT > NY.HOLD;
+        d.charged = c.state === 'ready' && c.readyT > d.hold;
         if (d.charged) {
           c.report('passed');
           c.fail();
@@ -64,7 +69,7 @@ PIN.register({
           d.msg = '錯過了！等下一次數到 0'; d.msgT = 1.6;
         } else { c.sfx.sad(); c.chorus('sad', 5); }
       }
-      if (n.off > NY.HOLD + NY.GAP) this.recount(c);
+      if (n.off > d.hold + NY.GAP) this.recount(c);
     } else if (n.num !== d.num) {
       d.num = n.num;
       c.sfx.chant();
@@ -87,8 +92,8 @@ PIN.register({
     const d = c.data;
     if (c.state !== 'pressed') this.count(c);
     d.msgT -= dt;
-    if (c.state === 'ready' && c.playing) c.setHint(c.holding ? '放開，等倒數到 0' : d.now.zero ? '就是現在！' : d.msgT > 0 ? d.msg : '等倒數到 0 再點');
-    const target = c.state === 'pressed' ? 1 : 1 - .45 * c.p;
+    if (c.state === 'ready' && c.playing) c.setHint(c.holding ? '放開，等倒數到 0' : d.now.zero && c.tell ? '就是現在！' : d.msgT > 0 ? d.msg : '等倒數到 0 再點');
+    const target = c.state === 'pressed' ? 1 : 1 - .3 * c.p;
     c.off.s += (target - c.off.s) * Math.min(1, dt * 6);
     if (c.p > .5 && c.holding && !c.data.said) {
       c.data.said = true;
@@ -96,19 +101,23 @@ PIN.register({
     }
     if (c.state === 'idle') c.data.said = false;
   },
+  endings: [
+    ['firework', '煙火排出「新年快樂」，「樂」那一發沒亮。'],
+    ['button', '煙火很漂亮，可是大家都在看手機裡的煙火。'],
+    ['rocket', '煙火飛歪了，隔壁大樓的人在陽台鼓掌。'],
+    ['heart', '重數了好幾次，主持人最後是用氣音喊的。', '錯過一次 0，再按到', c => c.data.round > 1],
+  ],
   onPress(c) {
     c.sfx.firework();
     c.burst(40);
-    const text = c.data.round > 1
-      ? `今年倒數了 ${c.data.round} 次。煙火在天空拼出三個字：「你　好　慢」`
-      : c.pick(['煙火在天空拼出：「新年快樂？」', '煙火炸開，變成一顆巨大的按鈕形狀。', '煙火飛上去之後……就沒有下來了。']);
-    return { html: `${window.Art.pic('firework')}<b>${text}</b>` };
+    return { html: c.ending().html };
   },
   css: `
-[data-scene=newyear] #btnWrap{width:18vmin;height:13vmin;top:52%}
-[data-scene=newyear] #btn .label{margin-bottom:1.6vmin;font-size:4vmin}
+[data-scene=newyear] #btnWrap{width:25vmin;height:18vmin;top:51%}
+[data-scene=newyear] #btn .label{margin-bottom:2.2vmin;font-size:5.4vmin}
 /* 數字是這關的重點，用車站告示牌的樣子 */
 [data-scene=newyear] #big:not(:empty){color:#f2b632;width:max-content;padding:0 5vmin;background:#17323d;box-shadow:0 0 0 .7vmin #fff6e2,1.4vmin 1.4vmin 0 .7vmin #e8462f}
+@media (max-height:480px) and (min-aspect-ratio:4/3){[data-scene=newyear] #big:not(:empty){font-size:11vmin!important;padding:0 3vmin}}
 `,
 });
 })();

@@ -2,15 +2,15 @@
 // 照片一定會拍壞：不是鏡頭朝著自己（只剩大臉），就是鏡頭蓋沒開（一團黑），然後兩國就打起來了。
 // 是哪一種，開始時就看得出來：鏡頭朝你，或是鏡頭上蓋著蓋子。國家是虛構的，不要換成真的。
 (function () {
-  const CYCLE = 3.4, IN = 1.2, SHAKE = .95, OUT = .45;   // 走近、握手、分開，剩下的時間互瞪
+  const CYCLE = 3.4, IN = 1.2, OUT = .45, SHAKE = c => c.hard ? .65 : .95;   // 走近、握手、分開，剩下的時間互瞪
   let lastBad = Math.random() < .5 ? 'cap' : 'selfie';
   const SAY = {
     cap: ['我什麼都看不到', '好暗喔', '現在是晚上嗎？'],
     selfie: ['你今天很好看', '看我這邊', '咦，這是你的鼻孔嗎'],
   };
   const TEXT = {
-    cap: { mark: '鏡頭蓋沒開', head: '歷史性的一刻：一團黑', b: '鏡頭蓋沒開。', p: '沒有照片，就沒有握手。兩國說：「那就當作沒發生過。」' },
-    selfie: { mark: '鏡頭拍到自己了', head: '歷史性的一刻：一張大臉', b: '整張照片都是你的臉。', p: '兩國都以為你是對方派來搶鏡頭的。' },
+    cap: { mark: '鏡頭蓋沒開', head: '歷史性的一刻：一團黑', b: '鏡頭蓋沒開。', p: '沒拍到就不算。兩邊當場把合約撕了。' },
+    selfie: { mark: '鏡頭拍到自己了', head: '歷史性的一刻：一張大臉', b: '整張照片都是你的臉。', p: '兩邊都問：「這誰？」然後就吵起來了。' },
   };
   // 拍到自己的那張臉：同一張照片要出現兩次，所以記住
   let myFace = '';
@@ -19,21 +19,24 @@
   const picture = (bad, hit) => bad === 'cap' ? '<div class="pw-pic cap"></div>'
     : `<div class="pw-pic selfie"><div class="pw-far">${window.Art.icon(hit ? 'shake' : 'walk')}</div><div class="pw-me" data-mood="cheer">${face()}</div></div>`;
 
-  const warScene = A => A.back(A.box(-1000, -1000, 2000, 2000, A.C.red) + A.rayFan(A.C.yellow, 22) + A.skyline(-1000, 40, Array.from({ length: 24 }, (_, i) => [84, 40 + i * 37 % 90]), '#8f3a35') + A.path('M-1000 40 C-600 10 -200 60 200 30 C500 10 800 50 1000 30 V1000 H-1000Z', A.C.ink) + '<rect x="-1000" y="60" width="2000" height="90" fill="url(#dr)" opacity=".6"/>');
+  const warScene = A => A.back(A.box(-1000, -1000, 2000, 2000, A.C.red) + A.rayFan(A.C.yellow, 22) + A.skyline(-1000, 40, Array.from({ length: 24 }, (_, i) => [84, 40 + i * 37 % 90]), '#8f3a35') + A.path('M-1000 40 C-600 10 -200 60 200 30 C500 10 800 50 1000 30 V1000 H-1000Z', A.C.ink) + '<rect x="-1000" y="60" width="2000" height="90" fill="url(#dr)" opacity=".6"/>')
+    + A.back(A.path('M-1000 210 C-700 170 -420 230 -120 190 C200 160 520 230 1000 180 V1000 H-1000Z', A.C.ink) + [[-210, 250, -14], [-60, 330, 9], [120, 262, 21], [230, 380, -8], [-250, 430, 12], [40, 480, -19]].map(([x, y, r]) => A.move(x, y, 1, A.path('M-46 -30 L-8 -34 L-2 -12 L10 -30 L48 -28 L44 30 L6 26 L-4 8 L-14 30 L-48 26Z', A.C.paper) + A.line('M-34 -14 H-16 M18 -12 H36 M-34 2 H-18 M16 4 H34 M-34 16 H-22', 4, A.C.wood), r)).join(''));   // 前景：撕碎的合約
 
   PIN.register({
     id: 'photo',
     music: { bpm: 76, root: 196, bass: [0, null, 0, null, -5, null, -5, null], lead: [12, null, 7, null, 9, 7, 4, null, 5, null, 9, null, 7, null, null, null], amb: [500, .03] },
     title: '歷史性的一刻',
-    subtitle: '兩國打了三百年，今天要握手言和。你負責拍照。',
+    subtitle: '兩國打了三百年，今天簽約。你負責拍照。',
     steps: [['hold', '按住不放'], ['up', '碰到就放開'], ['tap', '握手才點']],
     cue: c => c.state === 'ready' && !c.data.shaking ? 'wait' : '',
+    cueAt: c => c.tall ? c.btnY + 21 * c.vmin() : c.stage.clientHeight < 480 ? 88 : 0,   // 直拿時放在相機下面，不要擋住要看的兩個人
     tip: '手先停在快門上，等他們握到手的那一瞬間再點',
-    live: { who: '手', place: '和平協議簽署現場' },
+    live: { who: '手', place: '和平協議簽署現場', open: '打了三百年，今天簽字。攝影師是臨時找的',
+    news: { idle: ['{s} 秒了，兩邊的手都舉到痠', '{s} 秒，翻譯說他們在聊午餐'], release: ['差 {c} 公分，兩位領袖的笑容僵掉了', '{c} 公分，攝影師說他在暖身'] } },
     at: 52,          // 場景錨點與按鈕中心的高度（%）
     eye: [0, -2, 20],
     buttonArt: A => ({
-      box: [-60, -42, 120, 90], svg: A.box(-52, -28, 104, 70, A.C.ink, 12) + A.shaded(A.rrect(-52, -36, 104, 72, 14), A.C.red, 24) + A.line('M-38 -10 C-38 -20 -32 -26 -22 -26', 6, A.C.paper),
+      box: [-60, -42, 120, 90], svg: A.box(-60, 26, 120, 20, A.C.yellow, 8) + A.box(-52, -28, 104, 66, A.C.ink, 12) + A.shaded(A.rrect(-52, -36, 104, 72, 14), A.C.red, 24) + A.line('M-38 -10 C-38 -20 -32 -26 -22 -26', 6, A.C.paper),
     }),
     props(A) {
       const C = A.C;
@@ -54,11 +57,13 @@
     beat: true,     // 握手時不要還喊「等一下」
     readyLimit: 7,
     cheer: false,   // 按下去沒有歡呼，由照片決定大家的反應
-    bonus: { label: '握手的瞬間按下', check: c => c.data.hit },
+    bonus: { label: '第一次握手就拍到', check: c => c.data.hits < 1 },
     chant: '等一下…',
     lines: {
+      early: ['攝影師你還好嗎', '快門在上面啦'],
+      angry: ['下一個記者會幾點', '他們手舉到發抖了'],
       bored: ['三百年都等了', '他們手汗好多', '快點，他們要反悔了', '我的稿子已經寫好了', '（調整領帶）'],
-      hope: ['要拍了！', '看鏡頭！', '歷史課本會用這張', '（屏息）'],
+      hope: ['要拍了！', '看鏡頭！', '我瀏海有沒有亂', '（屏息）'],
       sad: ['啊～～～', '欸——！', '他們又分開了', '重來！'],
       ready: ['等他們握手！', '抓準時機！', '還沒還沒…'],
       cheer: ['啊～～～～', '完了。', '我的天', '快跑！', '誰請他來拍的'],
@@ -66,14 +71,14 @@
     init(c) {
       const d = c.data;
       d.bad = lastBad = lastBad === 'cap' ? 'selfie' : 'cap';
-      d.hit = false; d.say = 1; d.shaking = false; myFace = '';
+      d.hit = false; d.say = 1; d.shaking = false; d.hits = 0; myFace = '';
       c.$('.pw-cam.' + d.bad).classList.add('on');
       this.pose(c, 0);
     },
     // 依時間擺兩位領袖的位置。near：0 = 分開，1 = 握到手
     pose(c, t) {
       const p = t % CYCLE;
-      const near = p < IN ? p / IN : p < IN + SHAKE ? 1 : Math.max(0, 1 - (p - IN - SHAKE) / OUT);
+      const near = p < IN ? p / IN : p < IN + SHAKE(c) ? 1 : Math.max(0, 1 - (p - IN - SHAKE(c)) / OUT);
       const shaking = c.data.shaking = near === 1;
       const a = c.$('.pw-man.a'), z = c.$('.pw-man.z');
       const bob = shaking ? Math.sin(t * 22) * .5 : 0;
@@ -85,13 +90,30 @@
     update(c, dt) {
       const d = c.data;
       if (c.state === 'pressed') return;   // 停在按下的那一刻
+      const was = d.shaking;
       this.pose(c, c.t);
+      if (was && !d.shaking && c.state === 'ready') d.hits++;   // 手停在快門上，看著他們握完又分開
+      if (c.state === 'ready') c.stay();
       if (c.p > .5 && (d.say -= dt) <= 0) { d.say = 2.4; c.btnSay(c.pick(SAY[d.bad])); }
-      if (c.state === 'ready') c.setHint(c.holding ? '放開，等他們握手' : d.shaking ? '就是現在！' : '等他們握手再點');
+      if (c.state === 'ready') c.setHint(c.holding ? '放開，等他們握手' : d.shaking && c.tell ? '就是現在！' : '等他們握手再點');
     },
+    // 沒握到手就按：快門沒反應，算失手
+    onTap(c) {
+      if (c.data.shaking) return true;
+      c.data.hits = Math.max(1, c.data.hits + 1);
+      c.report('blink'); c.fail();
+      c.btnSay(c.pick(['底片很貴欸', '他們還沒握到', '你是在拍桌子嗎']));
+      c.setHint('還沒握到手！等「握手！」亮起來再點');
+      return false;
+    },
+    endings: [
+      ['selfie', '整張照片都是你的臉。兩邊都問：「這誰？」然後就吵起來了。', '拍下歷史性的一刻（鏡頭朝哪邊？）', () => true],
+      ['cap', '鏡頭蓋沒開。兩邊說沒拍到就不算，當場把合約撕了。', '拍下歷史性的一刻（鏡頭有打開嗎？）', () => true],
+    ],
     onPress(c) {
       const d = c.data, x = TEXT[d.bad];
       d.hit = d.shaking;
+      c.ending(d.bad === 'selfie' ? 0 : 1);
       c.sfx.shutter();
       c.mood = 'ready';
       const fx = document.createElement('div');
@@ -120,11 +142,11 @@
         delay: 7600,
         headline: x.head, clip: 'photo-' + d.bad,
         html: `<div class="pw-frame small">${picture(d.bad, d.hit)}<p>歷史性的一刻</p></div><b>${x.b}</b>
-          <p>${x.p}${d.hit ? '<br>時機倒是抓得很準。' : '<br>而且你按的時候，他們根本還沒握到手。'}</p>`,
+          <p>${x.p}${d.hit ? '<br>時間倒是按得很準。' : '<br>而且他們那時候根本還沒握到。'}</p>`,
       };
     },
     css: `
-[data-scene=photo] #btnWrap{left:calc(50% + 25vmin);top:52%;width:13vmin;height:9vmin}
+[data-scene=photo] #btnWrap{left:calc(50% + 25vmin);top:calc(52% - 1.4vmin);width:18vmin;height:13.5vmin}
 .pw-now{position:absolute;left:-20vmin;top:-22.6vmin;transform:translateX(-50%);padding:.4vmin 2vmin;background:#f2b632;color:#17323d;font-weight:900;font-size:4.2vmin;line-height:1.3}
 .pw-man{position:absolute;top:-19vmin;width:22vmin;height:33vmin}
 .pw-man.a{left:-47vmin}.pw-man.z{left:-15vmin}
@@ -160,6 +182,7 @@
 .pw-war span.boom{width:20vmin;height:20vmin}
 .riso .pw-tank{position:absolute;top:-9vmin;left:calc(-50vw + 3vmin);width:34vmin}
 .riso .pw-tank.z{left:auto;right:calc(-50vw + 3vmin);transform:scaleX(-1)}
+@media (max-aspect-ratio:3/4){.pw-war .at{top:62%}.riso .pw-tank{width:44vmin;top:-14vmin}}
 `,
   });
 })();

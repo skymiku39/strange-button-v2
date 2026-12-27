@@ -4,15 +4,18 @@
   const TOYS = [['小熊', -262], ['兔子', -150], ['小雞', -34], ['青蛙', 84], ['小豬', 198], ['小熊', 306]];
   PIN.register({
     id: 'claw',
-    music: { bpm: 128, root: 220, bass: [0, null, 7, null, 0, null, 7, null, 5, null, 9, null, 7, null, 4, null], lead: [12, null, null, 16, null, null, 19, null, null, 16, null, null, 14, null, 11, null], hat: true },
+    music: { bpm: 128, wave: 'square', root: 220, bass: [0, null, 7, null, 0, null, 7, null, 5, null, 9, null, 7, null, 4, null], lead: [12, null, null, 16, null, null, 19, null, null, 16, null, null, 14, null, 11, null], hat: true },
+    voice: { pitch: 1.3, shift: 1.12 },   // 這一關是誰在叫
+    early: '爪子還沒到底！按久一點',
     title: '夾娃娃機',
     subtitle: '最後一枚十元硬幣。它戴上耳朵，假裝自己是娃娃。',
     steps: [['look', '等爪子到上方'], ['hold', '按住放下爪子'], ['tap', '放開再點']],
-    cue: c => c.state !== 'idle' || Math.abs(Math.sin(c.data.ph + .25) * c.data.far - c.data.x) < 6 ? '' : 'wait',   // 提早 0.2 秒喊，留時間反應
+    cue: c => c.state === 'idle' && !c.tell ? 'look' : c.state !== 'idle' || Math.abs(Math.sin(c.data.ph + .25) * c.data.far - c.data.x) < 6 ? '' : 'wait',   // 提早 0.2 秒喊，留時間反應
     step: c => c.holding ? 1 : 0,
-    during: c => c.holding ? '繼續按住，爪子放下去了' : '',
+    during: c => c.holding ? '繼續按住，爪子放下去了' : c.state !== 'idle' || !c.tell || c.t < 2.5 ? '' : Math.abs(Math.sin(c.data.ph + .25) * c.data.far - c.data.x) < 6 ? '就是現在，按住！' : '等爪子移到它上面',
     tip: '爪子會自己左右移動。到它正上方時按住，爪子就會放下去',
-    live: { who: '爪子', place: '捷運站旁的娃娃機店' },
+    live: { who: '爪子', place: '捷運站旁的娃娃機店', open: '娃娃機裡混進一顆按鈕，它說它是熊',
+    news: { idle: ['{s} 秒了，店員來擦了一次玻璃', '{s} 秒，爪子自己晃到快睡著'], release: ['剩 {c} 公分爪子就上去了，十塊沒了', '差 {c} 公分，隔壁機台夾到了'] }, once: ['十塊錢就夾到，旁邊的人投了三百', '一次就夾到，老闆出來看是誰'] },
     bg: '#e8462f',
     at: 58,          // 場景錨點與按鈕中心的高度（%）
     tool: 'claw',
@@ -62,10 +65,12 @@
     secret: true,
     holdTime: 1.25,
     retractTime: .9,
-    hint: '爪子到它正上方時，按住！',
-    bonus: { label: '8 秒內夾到它', check: c => c.t < 8 },
+    hint: '等爪子移到它正上方，再按住',
+    bonus: { label: '在它換位置之前夾到', check: c => !c.data.moved },
     chant: '夾！',
     lines: {
+      early: ['爪子上去了', '按久一點啦'],
+      angry: ['換我了吧', '我後面還要趕捷運'],
       bored: ['我已經投了三百塊', '爪子很鬆', '（搖機台）', '右邊那台比較好夾', '就是現在……過了'],
       hope: ['下去了下去了', '有機會！', '不要晃'],
       sad: ['啊～～～', '又掉了！', '爪子太鬆了啦', '再換十塊！'],
@@ -75,14 +80,21 @@
     init(c) {
       const d = c.data;
       d.far = Math.min(32, c.stage.clientWidth / 2 / c.vmin() - 12);
-      d.ph = c.rnd(0, 6.28); d.claw = 0; d.hop = 0;
+      d.ph = c.rnd(0, 6.28); d.claw = 0; d.hop = 0; d.wait = 4; d.moved = 0;
       d.x = d.to = c.pick([-1, 1]) * c.rnd(.25, .75) * d.far;
       c.off.x = d.x * c.vmin();
     },
     update(c, dt) {
       const d = c.data, v = c.vmin();
-      if (c.state === 'idle') { d.ph += dt * 1.25; d.claw = Math.sin(d.ph) * d.far; }
+      if (c.state === 'idle') { d.ph += dt * (1.75 + Math.min(.45, c.t * .03) + (c.hard ? .5 : 0)); d.claw = Math.sin(d.ph) * d.far; }   // 越等越快
       c.steer(d.claw * v);
+      // 等太久它自己換位置：跳到另一邊去
+      if (c.playing && c.state === 'idle' && d.hop <= 0 && (d.wait -= dt) <= 0) {
+        d.wait = c.hard ? 2.4 : 3.4; d.moved++;
+        d.from = d.x; d.to = -Math.sign(d.x || 1) * c.rnd(.2, .8) * d.far; d.hop = 1;
+        c.btnSay(c.pick(['這邊好像比較好夾', '借過借過', '那隻熊在擠我']));
+        c.sfx.boing();
+      }
       // 往爪子那邊跳一步
       if (d.hop > 0) { d.hop = Math.max(0, d.hop - dt * 2.2); d.x = d.to + (d.from - d.to) * d.hop; }
       c.off.x = d.x * v;
@@ -98,13 +110,15 @@
         d.from = d.x; d.to = d.x + (d.claw - d.x) * .4; d.hop = 1;
       }
     },
+    endings: [
+      ['heart', '夾到了！它把耳朵拿下來還給小熊，說謝謝借我。'],
+      ['paper', '夾到了！標籤寫：三歲以下不適用，手洗。'],
+      ['star', '夾到了！旁邊的小孩在哭，他本來要夾這隻。'],
+      ['pie', '夾到了！老闆說你早講，我直接拿給你。', '夾錯三次以上，再夾到它', c => c.fails >= 3],
+    ],
     onPress(c) {
       c.sfx.ding();
-      return { html: `${window.Art.pic('button')}<b>${c.pick([
-        '夾到了！它從取物口滾出來，自己把耳朵拿下來還給小熊。',
-        '夾到了！標籤上寫著：內容物可能與按鈕相同。',
-        '夾到了！其他娃娃一起鼓掌，但是手太短，沒有聲音。',
-      ])}</b>` };
+      return { html: c.ending().html };
     },
     css: `
 [data-scene=claw] #btnWrap{width:21vmin;height:18vmin;top:58%}
